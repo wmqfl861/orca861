@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Exact three-way merge and conflict inventory
+      - name: Exact three-way merge and collect conflict stages
         shell: bash
         run: |
           set -euo pipefail
@@ -45,15 +45,49 @@ jobs:
           git cat-file -e "$tree^{tree}"
           echo "MERGED_TREE $tree"
           echo "MERGED_FILE_COUNT $(git ls-tree -r "$tree" | wc -l)"
+          python3 - "$RUNNER_TEMP/orca861-merge-report.txt" "$RUNNER_TEMP/orca861-conflicts" <<'PY'
+          import json, pathlib, re, subprocess, sys, zipfile
+          report = pathlib.Path(sys.argv[1])
+          out = pathlib.Path(sys.argv[2])
+          out.mkdir(parents=True, exist_ok=True)
+          stage_names = {"1": "BASE", "2": "CUSTOM", "3": "UPSTREAM"}
+          entries = []
+          for line in report.read_text(errors="replace").splitlines():
+              m = re.match(r"^(\d{6}) ([0-9a-f]{40}) ([123])\t(.+)$", line)
+              if not m:
+                  continue
+              mode, sha, stage, path = m.groups()
+              data = subprocess.check_output(["git", "cat-file", "blob", sha])
+              dest = out / stage_names[stage] / path
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(data)
+              entries.append({"path": path, "stage": stage_names[stage], "mode": mode, "blob": sha, "bytes": len(data)})
+          conflicts = []
+          for line in report.read_text(errors="replace").splitlines():
+              m = re.match(r"CONFLICT \([^)]*\): (.+?)(?: in (.+))?$", line)
+              if m:
+                  conflicts.append({"kind": m.group(1), "path": m.group(2) or ""})
+          (out / "stages.json").write_text(json.dumps(entries, indent=2))
+          (out / "conflicts.json").write_text(json.dumps(conflicts, indent=2))
+          (out / "merge-report.txt").write_text(report.read_text(errors="replace"))
+          zpath = pathlib.Path(sys.argv[2] + ".zip")
+          with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+              for p in out.rglob("*"):
+                  if p.is_file():
+                      z.write(p, p.relative_to(out))
+          print("STAGE_BLOBS", len(entries), "CONFLICTS", len(conflicts), "ARCHIVE", zpath)
+          PY
           echo "CONFLICT_PATHS_BEGIN"
           awk -F '\t' '/^[0-9]{6} [0-9a-f]{40} [123]\t/{print $2}' "$RUNNER_TEMP/orca861-merge-report.txt" | sort -u
           echo "CONFLICT_PATHS_END"
-          echo "CUSTOM_MERGE_STATUS=$rc" >> "$GITHUB_STEP_SUMMARY"
-      - name: Save merge report
+          echo "MERGE_EXIT_CODE=$rc" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save merge report and conflict sources
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: orca861-merge-inspection
-          path: ${{ runner.temp }}/orca861-merge-report.txt
+          name: orca861-merge-conflict-sources
+          path: |
+            ${{ runner.temp }}/orca861-merge-report.txt
+            ${{ runner.temp }}/orca861-conflicts.zip
           if-no-files-found: error
           retention-days: 7
