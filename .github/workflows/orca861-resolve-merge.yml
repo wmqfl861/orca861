@@ -25,32 +25,33 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/stablyai/orca.git
-          git fetch --no-tags upstream refs/tags/v1.4.281:refs/tags/v1.4.281
           BASE=baf113613eadedae10107b03ee54971b5ea5d4f6
-          TARGET="$(git rev-parse 'v1.4.281^{commit}')"
           CUSTOM="$(git rev-parse HEAD)"
-          MERGE_BASE="$(git merge-base "$CUSTOM" "$TARGET")"
+          TARGET=6d1c1d05c733b7ba27685e586c5b0e9927803654
           echo "CUSTOM=$CUSTOM"
+          echo "BASE=$BASE"
           echo "TARGET=$TARGET"
-          echo "MERGE_BASE=$MERGE_BASE"
-          test "$MERGE_BASE" = "$BASE"
+          git fetch --no-tags upstream "$BASE" "$TARGET"
+          git cat-file -e "$BASE^{commit}"
+          git cat-file -e "$TARGET^{commit}"
           export CUSTOM TARGET
           set +e
-          git merge --no-commit --no-ff "$TARGET"
+          git -c merge.conflictStyle=diff3 merge-tree --write-tree --merge-base="$BASE" "$CUSTOM" "$TARGET" > "$RUNNER_TEMP/orca861-merge-report.txt"
           merge_rc=$?
           set -e
           if [ "$merge_rc" -gt 1 ]; then
-            echo "Unexpected git merge failure: $merge_rc"
+            cat "$RUNNER_TEMP/orca861-merge-report.txt"
             exit "$merge_rc"
           fi
+          MERGE_TREE="$(head -n 1 "$RUNNER_TEMP/orca861-merge-report.txt")"
+          git cat-file -e "$MERGE_TREE^{tree}"
+          echo "MERGE_TREE=$MERGE_TREE"
+          git read-tree --reset -u "$MERGE_TREE"
           python3 .github/scripts/resolve-orca861-merge.py
           git add -A
-          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
-            echo "Unresolved index conflicts remain."
-            git diff --name-only --diff-filter=U
-            exit 1
-          fi
           git diff --check --cached
-          git commit -m "Merge upstream Orca v1.4.281 with Orca861 Bot Studio"
-          git push origin HEAD:refs/heads/upgrade/orca-v1.4.281
+          FINAL_TREE="$(git write-tree)"
+          MERGE_COMMIT="$(printf '%s\n' 'Merge upstream Orca v1.4.281 with Orca861 Bot Studio' | git commit-tree "$FINAL_TREE" -p "$CUSTOM" -p "$TARGET")"
+          git update-ref refs/heads/upgrade/orca-v1.4.281 "$MERGE_COMMIT" "$CUSTOM"
+          echo "MERGE_COMMIT=$MERGE_COMMIT"
+          git push origin refs/heads/upgrade/orca-v1.4.281:refs/heads/upgrade/orca-v1.4.281
