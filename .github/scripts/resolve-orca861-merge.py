@@ -413,8 +413,11 @@ for path, old, new in (
         p.write_text(s, encoding="utf-8", newline="")
 
 # Ensure no conflict markers or stale moved modules survive.
-for p in ROOT.rglob("*"):
-    if p.is_file() and p.suffix in {".ts", ".tsx", ".js", ".cjs"}:
-        content = p.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"(?m)^(<<<<<<<|=======|>>>>>>>)", content):
-            raise RuntimeError(f"Unresolved conflict marker in {p}")
+for directory, dirnames, filenames in os.walk(ROOT):
+    dirnames[:] = [name for name in dirnames if name not in {".git", "node_modules", ".pnpm-store", "dist", "build"}]
+    for filename in filenames:
+        p = Path(directory) / filename
+        if p.suffix in {".ts", ".tsx", ".js", ".cjs"}:
+            content = p.read_text(encoding="utf-8", errors="replace")
+            if re.search(r"(?m)^(<<<<<<<|=======|>>>>>>>)", content):
+                raise RuntimeError(f"Unresolved conflict marker in {p}")
