@@ -25,6 +25,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/stablyai/orca.git
           BASE=baf113613eadedae10107b03ee54971b5ea5d4f6
           CUSTOM="$(git rev-parse HEAD)"
           TARGET=6d1c1d05c733b7ba27685e586c5b0e9927803654
