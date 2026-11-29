@@ -111,9 +111,11 @@ for key, value in {
 }.items():
     lines.append(f'  WriteRegStr HKCU "{registry_key}" "{key}" "{value}"')
 lines += [
+    '  SetOutPath "$INSTDIR"',
     r'  CreateShortCut "$SMPROGRAMS\Orca861.lnk" "$INSTDIR\Orca.exe" "" "$INSTDIR\Orca.exe" 0',
     'desktop_shortcut:',
     '  ClearErrors',
+    '  SetOutPath "$INSTDIR"',
     r'  CreateShortCut "$DESKTOP\Orca861.lnk" "$INSTDIR\Orca.exe" "" "$INSTDIR\Orca.exe" 0',
     '  IfErrors 0 install_done',
     '  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(ShortcutFailed)" /SD IDCANCEL IDRETRY desktop_shortcut',
