@@ -18,6 +18,11 @@ function Run-Installer([string]$File, [string]$Arguments) {
     if ($process.ExitCode -ne 0) { throw "$File exited with $($process.ExitCode)" }
 }
 
+function Normalize-Path([string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return '' }
+    return [IO.Path]::GetFullPath($Value).TrimEnd([char]'\')
+}
+
 function Check-Installation([string]$Directory) {
     $exe = Join-Path $Directory 'Orca.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing $exe" }
@@ -27,38 +32,11 @@ function Check-Installation([string]$Directory) {
     foreach ($path in @($desktopLink, $menuLink)) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing $path" }
         $link = $shell.CreateShortcut($path)
-        $actualTarget = if ($link.TargetPath) { [IO.Path]::GetFullPath($link.TargetPath).TrimEnd('\') } else { '' }
-        $expectedTarget = [IO.Path]::GetFullPath($exe).TrimEnd('\')
-        $actualWorking = if ($link.WorkingDirectory) { [IO.Path]::GetFullPath($link.WorkingDirectory).TrimEnd('\') } else { '' }
-        $expectedWorking = [IO.Path]::GetFullPath($Directory).TrimEnd('\')
-        $iconPattern = '^"?' + [regex]::Escape($expectedTarget) + '"?,\s*0
-    }
-}
-
-# NSIS treats the entire remainder after /D= as a single path, including spaces.
-Run-Installer $setupPath "/S /D=$first"
-Check-Installation $first
-$keep = Join-Path $first '用户文件.txt'
-[IO.File]::WriteAllText($keep, 'keep')
-Remove-Item -LiteralPath $desktopLink
-Run-Installer $setupPath '/S'
-Check-Installation $first
-
-Run-Installer $setupPath "/S /D=$second"
-Check-Installation $second
-if ((Test-Path -LiteralPath (Join-Path $first 'Orca.exe')) -or
-    (Test-Path -LiteralPath (Join-Path $first 'Uninstall.exe')) -or
-    [IO.File]::ReadAllText($keep) -ne 'keep') {
-    throw 'Migration did not retire the old program while preserving the user file.'
-}
-Run-Installer (Join-Path $second 'Uninstall.exe') '/S'
-foreach ($removed in @($desktopLink, $menuLink, $key, $second)) {
-    if (Test-Path -LiteralPath $removed) { throw "Uninstall left $removed" }
-}
-if ([IO.File]::ReadAllText($keep) -ne 'keep') { throw 'Uninstall changed the user file.' }
-Remove-Item -LiteralPath $tempRoot -Recurse
-Write-Host 'Verified custom install, upgrade, relocation, desktop and Start menu shortcuts, and uninstall.'
-
+        $actualTarget = Normalize-Path $link.TargetPath
+        $expectedTarget = Normalize-Path $exe
+        $actualWorking = Normalize-Path $link.WorkingDirectory
+        $expectedWorking = Normalize-Path $Directory
+        $iconPattern = '^"?' + [regex]::Escape($expectedTarget) + '"?,\s*0$'
         Write-Host "Shortcut $path target='$actualTarget' working='$actualWorking' icon='$($link.IconLocation)'"
         if ($actualTarget -ine $expectedTarget -or $actualWorking -ine $expectedWorking -or
             $link.IconLocation -notmatch $iconPattern) {
