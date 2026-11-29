@@ -60,7 +60,12 @@ export function returnToTerminalView(store: RailNavigationStore): void {
   }
   while (view !== 'terminal' && !closed.has(view)) {
     closed.add(view)
-    getState()[CLOSE_PAGE[view]]()
+    // Bot Studio views are fork-owned top-level surfaces, not legacy rail pages with close actions.
+    if (view === 'bots' || view === 'bot-workflows') {
+      getState().setActiveView('terminal')
+    } else {
+      getState()[CLOSE_PAGE[view]]()
+    }
     view = getState().activeView
   }
   // Only a stale or cyclic previous-view chain gets here, after every page in it has already closed once.
