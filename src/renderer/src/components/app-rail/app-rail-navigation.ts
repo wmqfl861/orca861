@@ -24,7 +24,7 @@ export type RailNavigationStore = {
   setState: (partial: Pick<AppState, 'worktreeNavHistoryIndex'>) => void
 }
 
-const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageCloseActions> = {
+const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal' | 'bots' | 'bot-workflows'>, keyof PageCloseActions> = {
   tasks: 'closeTaskPage',
   automations: 'closeAutomationsPage',
   artifacts: 'closeArtifactsPage',
