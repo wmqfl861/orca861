@@ -1,0 +1,59 @@
+name: Orca861 upstream merge inspection
+on:
+  push:
+    branches: ['upgrade/orca-v1.4.281']
+    paths: ['.github/workflows/orca861-upgrade-inspect.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: orca861-upgrade-inspect
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'wmqfl861/orca861' && github.ref == 'refs/heads/upgrade/orca-v1.4.281'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Exact three-way merge and conflict inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          BASE=baf113613eadedae10107b03ee54971b5ea5d4f6
+          CUSTOM=294006fde1b1eb59ec8975f792f28d7797a115cd
+          TARGET=6d1c1d05c733b7ba27685e586c5b0e9927803654
+          work="$(mktemp -d)"
+          cd "$work"
+          git init -q
+          git remote add origin https://github.com/wmqfl861/orca861.git
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags --depth=1 origin "$CUSTOM"
+          git fetch --no-tags --depth=1 upstream "$BASE" "$TARGET"
+          test "$(git rev-parse "$CUSTOM^{tree}")" = ba4c892229d3a9de0983da93e53ffe888b9ef36c
+          git show "$TARGET:package.json" | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["version"]=="1.4.281"; print("TARGET_VERSION",p["version"])'
+          echo "CUSTOM_DIFF_COUNT $(git diff --name-only "$BASE" "$CUSTOM" | wc -l)"
+          echo "UPSTREAM_DIFF_COUNT $(git diff --name-only "$BASE" "$TARGET" | wc -l)"
+          set +e
+          git -c merge.conflictStyle=diff3 merge-tree --write-tree --merge-base="$BASE" "$CUSTOM" "$TARGET" > "$RUNNER_TEMP/orca861-merge-report.txt"
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/orca861-merge-report.txt"
+          echo "MERGE_EXIT_CODE $rc"
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+          tree="$(head -n1 "$RUNNER_TEMP/orca861-merge-report.txt")"
+          git cat-file -e "$tree^{tree}"
+          echo "MERGED_TREE $tree"
+          echo "MERGED_FILE_COUNT $(git ls-tree -r "$tree" | wc -l)"
+          echo "CONFLICT_PATHS_BEGIN"
+          awk -F '\t' '/^[0-9]{6} [0-9a-f]{40} [123]\t/{print $2}' "$RUNNER_TEMP/orca861-merge-report.txt" | sort -u
+          echo "CONFLICT_PATHS_END"
+          echo "CUSTOM_MERGE_STATUS=$rc" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save merge report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca861-merge-inspection
+          path: ${{ runner.temp }}/orca861-merge-report.txt
+          if-no-files-found: error
+          retention-days: 7
