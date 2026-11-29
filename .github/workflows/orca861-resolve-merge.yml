@@ -32,7 +32,11 @@ jobs:
           echo "CUSTOM=$CUSTOM"
           echo "BASE=$BASE"
           echo "TARGET=$TARGET"
-          git fetch --no-tags upstream "$BASE" "$TARGET"
+          if git merge-base --is-ancestor "$TARGET" "$CUSTOM"; then
+            echo "Upstream v1.4.281 is already merged into this branch."
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 upstream "$BASE" "$TARGET"
           git cat-file -e "$BASE^{commit}"
           git cat-file -e "$TARGET^{commit}"
           export CUSTOM TARGET
