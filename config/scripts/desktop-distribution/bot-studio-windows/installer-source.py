@@ -1,8 +1,11 @@
 """Generate the per-user Orca861 NSIS installer from a staged desktop distribution."""
+import json
 import sys
 from pathlib import Path
 
 stage, output, script, icon = (Path(arg).resolve() for arg in sys.argv[1:])
+repo_root = Path(__file__).resolve().parents[4]
+package_version = json.loads((repo_root / 'package.json').read_text(encoding='utf-8'))['version']
 if not (stage / 'Orca.exe').is_file() or not (stage / 'resources/app.asar').is_file():
     raise SystemExit('Missing full Windows desktop payload.')
 
@@ -90,7 +93,7 @@ lines += [
     '  SetOutPath "$INSTDIR"',
 ]
 for key, value in {
-    'DisplayName': 'Orca861 Desktop', 'DisplayVersion': '1.4.214-orca861.3',
+    'DisplayName': 'Orca861 Desktop', 'DisplayVersion': package_version,
     'InstallLocation': '$INSTDIR', 'DisplayIcon': r'$INSTDIR\Orca.exe',
     'UninstallString': r'$\"$INSTDIR\Uninstall.exe$\"', 'Publisher': 'Orca861'
 }.items():
