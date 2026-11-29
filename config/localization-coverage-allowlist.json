@@ -496,5 +496,9 @@
   {
     "filePath": "src/renderer/src/components/bot-studio/BotsTab.tsx",
     "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/chrome/SidebarNav.tsx",
+    "reason": "The two Bot Studio navigation labels are fork-owned Chinese-first UI copy, matching the existing Orca861 Bot Studio surface; a dedicated multi-locale translation pass is deferred."
   }
 ]
