@@ -34,7 +34,9 @@
 - Final merge commit has two parents: the fork branch and upstream v1.4.281.
 - Checked key merged files for conflict markers and verified Bot Studio IPC, navigation, view-schema, installer, and endpoint-policy changes are present.
 - Confirmed stale pre-move feedback test paths and the old RPC contract path are absent; replacement paths exist.
-- Full unit, typecheck, and Windows installer build are **not yet verified**. The draft PR is intended to run the repository's CI checks before merging into `main`.
+- Windows compiler diagnostics/file selection passed; Windows typecheck parity passed on the previous validation run; Windows/Linux native smoke passed on the previous validation run.
+- Windows installer validation exposed a Windows PowerShell 5.1 `Expand-Archive` overload failure. The CPython ZIP extraction now uses the Windows-provided `tar.exe` reader, and the package/uninstaller version now follows the upstream `package.json` version dynamically.
+- A fresh Windows installer build plus install-path, upgrade, relocation, shortcut, and uninstall verification is running. Full unit tests and the final Windows installer artifact are not yet verified. Do not merge into `main` until the relevant checks pass.
 
 ## Operator configuration
 
