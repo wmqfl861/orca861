@@ -1,4 +1,5 @@
 const desktop = require('../../../electron-builder.config.cjs')
+const packageVersion = require('../../../../package.json').version
 
 // Keep Orca's native rebuild, packaging and post-pack checks. This local artifact has no feed.
 module.exports = {
@@ -9,7 +10,7 @@ module.exports = {
     ...desktop.extraMetadata,
     name: 'orca861',
     productName: 'Orca861',
-    version: '1.4.214-orca861.3'
+    version: packageVersion
   },
   publish: null,
   directories: { ...desktop.directories, output: '.build/bot-studio-windows-x64/desktop' }
