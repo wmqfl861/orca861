@@ -452,5 +452,49 @@
   {
     "filePath": "src/shared/bots/bot-item-ask-advice.ts",
     "reason": "Agent mail for item asks."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowDiscussion.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowTab.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowRunPanel.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowGraph.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowEditor.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/BotProfileEditor.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/WorkflowJournal.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/BotResources.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/BotStudioPage.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/BotConversation.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/bot-studio/BotsTab.tsx",
+    "reason": "Orca861 Bot Studio is a fork-owned Chinese-first desktop surface. Its visible copy intentionally remains Chinese, matching the shipped Bot Studio UI; it is not part of upstream Orca's translated renderer copy. A dedicated multi-locale translation pass is deferred."
   }
 ]
