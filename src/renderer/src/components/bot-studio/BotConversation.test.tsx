@@ -9,7 +9,7 @@ import type {
 import { BotConversation } from './BotConversation'
 
 vi.mock('@/store', () => ({ useAppStore: { getState: () => ({ settings: null }), subscribe: () => () => {} } }))
-vi.mock('@/components/dashboard-popout/preview-terminal-options', () => ({
+vi.mock('@/components/standalone-terminal/rendering/preview-terminal-options', () => ({
   buildPreviewTerminalOptions: () => ({})
 }))
 vi.mock('@/components/standalone-terminal/open-standalone-terminal', () => ({
