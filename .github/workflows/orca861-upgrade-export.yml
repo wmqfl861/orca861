@@ -45,7 +45,7 @@ jobs:
           tree = __import__('os').environ['MERGE_TREE']
           target_tree = __import__('os').environ['TARGET_TREE']
           raw = subprocess.check_output(['git','diff','--name-only','-z',target_tree,tree])
-          paths = [p.decode() for p in raw.split(b'\\0') if p]
+          paths = [p.decode() for p in raw.split(bytes([0])) if p]
           entries=[]
           for path in paths:
               row=subprocess.check_output(['git','ls-tree',tree,'--',path]).decode().strip()
