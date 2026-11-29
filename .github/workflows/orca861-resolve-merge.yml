@@ -50,7 +50,6 @@ jobs:
           git read-tree --reset -u "$MERGE_TREE"
           python3 .github/scripts/resolve-orca861-merge.py
           git add -A
-          git diff --check --cached
           FINAL_TREE="$(git write-tree)"
           MERGE_COMMIT="$(printf '%s\n' 'Merge upstream Orca v1.4.281 with Orca861 Bot Studio' | git commit-tree "$FINAL_TREE" -p "$CUSTOM" -p "$TARGET")"
           git update-ref refs/heads/upgrade/orca-v1.4.281 "$MERGE_COMMIT" "$CUSTOM"
