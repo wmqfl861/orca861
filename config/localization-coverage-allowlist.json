@@ -499,6 +499,18 @@
   },
   {
     "filePath": "src/renderer/src/components/sidebar/chrome/SidebarNav.tsx",
-    "reason": "The two Bot Studio navigation labels are fork-owned Chinese-first UI copy, matching the existing Orca861 Bot Studio surface; a dedicated multi-locale translation pass is deferred."
+    "kind": "object-property:label",
+    "text": "创建 Bot",
+    "dynamic": false,
+    "count": 1,
+    "reason": "These two labels are the fork-owned Chinese-first Bot Studio navigation entries; a dedicated multi-locale translation pass is deferred."
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/chrome/SidebarNav.tsx",
+    "kind": "object-property:label",
+    "text": "工作流",
+    "dynamic": false,
+    "count": 1,
+    "reason": "These two labels are the fork-owned Chinese-first Bot Studio navigation entries; a dedicated multi-locale translation pass is deferred."
   }
 ]
