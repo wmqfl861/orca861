@@ -94,7 +94,7 @@ lines += [
     '  StrCpy $PreviousDir ""',
     'copy_app:',
     '  SetOutPath "$INSTDIR"', '  SetOverwrite on',
-    f'  File /r "{escape(stage.as_posix())}/*"',
+    f'  File /r "{stage_glob}"',
     r'  WriteUninstaller "$INSTDIR\Uninstall.exe"',
     '  StrCmp $PreviousDir "" register_app',
     '  Call RemovePrevious',
