@@ -15,6 +15,7 @@ def escape(value):
 
 
 registry_key = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\Orca861DesktopV1'
+stage_glob = escape(str(stage / '*.*'))
 lines = [
     # The Chocolatey NSIS distribution ships the standard x86 Unicode stub. The payload remains a 64-bit app; .onInit rejects non-x64 Windows.
     'Target x86-unicode', 'Unicode true', 'Name "Orca861"', 'RequestExecutionLevel user',
