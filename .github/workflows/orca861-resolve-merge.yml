@@ -1,0 +1,56 @@
+name: Resolve Orca861 upstream merge
+on:
+  push:
+    branches: ['upgrade/orca-v1.4.281']
+    paths: ['.github/workflows/orca861-resolve-merge.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: orca861-resolve-merge
+  cancel-in-progress: false
+jobs:
+  merge:
+    if: github.repository == 'wmqfl861/orca861' && github.ref == 'refs/heads/upgrade/orca-v1.4.281'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upgrade/orca-v1.4.281
+          fetch-depth: 0
+      - name: Merge upstream and resolve Orca861 overlays
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags upstream refs/tags/v1.4.281:refs/tags/v1.4.281
+          BASE=baf113613eadedae10107b03ee54971b5ea5d4f6
+          TARGET="$(git rev-parse 'v1.4.281^{commit}')"
+          CUSTOM="$(git rev-parse HEAD)"
+          MERGE_BASE="$(git merge-base "$CUSTOM" "$TARGET")"
+          echo "CUSTOM=$CUSTOM"
+          echo "TARGET=$TARGET"
+          echo "MERGE_BASE=$MERGE_BASE"
+          test "$MERGE_BASE" = "$BASE"
+          export CUSTOM TARGET
+          set +e
+          git merge --no-commit --no-ff "$TARGET"
+          merge_rc=$?
+          set -e
+          if [ "$merge_rc" -gt 1 ]; then
+            echo "Unexpected git merge failure: $merge_rc"
+            exit "$merge_rc"
+          fi
+          python3 .github/scripts/resolve-orca861-merge.py
+          git add -A
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "Unresolved index conflicts remain."
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          git diff --check --cached
+          git commit -m "Merge upstream Orca v1.4.281 with Orca861 Bot Studio"
+          git push origin HEAD:refs/heads/upgrade/orca-v1.4.281
