@@ -51,7 +51,7 @@ jobs:
               row=subprocess.check_output(['git','ls-tree',tree,'--',path]).decode().strip()
               if not row:
                   continue
-              meta,name=row.split('\\t',1)
+              meta,name=row.split('\t',1)
               mode,kind,sha=meta.split()
               if kind!='blob':
                   continue
