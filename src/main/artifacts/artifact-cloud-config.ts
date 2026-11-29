@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { cleanCloudServiceOrigin } from '../../shared/cloud-service-url'
+import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 
 function isPackaged(): boolean {
   try {

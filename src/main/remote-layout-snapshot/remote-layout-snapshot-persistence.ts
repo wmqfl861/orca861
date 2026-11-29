@@ -1,7 +1,7 @@
 import type {
   RemoteLayoutSnapshot,
   RemoteLayoutSnapshotWorkspace
-} from '../../shared/remote-layout-snapshot'
+} from '../../shared/remote-runtime/session-graph/remote-layout-snapshot'
 import type { StoreRuntimeState } from '../persistence/loading-store/store-runtime-state'
 import type { WriteSchedulingOperations } from '../persistence/loading-store/profile-writing/write-scheduling'
 import { scheduleSave } from '../persistence/loading-store/profile-writing/write-scheduling'
@@ -57,15 +57,19 @@ export class RemoteLayoutSnapshotPersistence {
       : undefined
   }
 
-  getRemoteLayoutSnapshots(): Record<string, RemoteLayoutSnapshot> {
+  getRemoteLayoutSnapshots(
+    environmentIds?: ReadonlySet<string>
+  ): Record<string, RemoteLayoutSnapshot> {
     const stored =
       this[remoteLayoutSnapshotPersistenceContext].runtime.state.remoteLayoutSnapshots ?? {}
     // Drop legacy receivedAt/serverRuntimeId fields when returning snapshots.
     return Object.fromEntries(
-      Object.entries(stored).map(([environmentId, { workspaces }]) => [
-        environmentId,
-        { workspaces: structuredClone(workspaces) }
-      ])
+      Object.entries(stored)
+        .filter(([environmentId]) => !environmentIds || environmentIds.has(environmentId))
+        .map(([environmentId, { workspaces }]) => [
+          environmentId,
+          { workspaces: structuredClone(workspaces) }
+        ])
     )
   }
 
