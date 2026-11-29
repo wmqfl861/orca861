@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Orca861 · Bot 工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳到主要内容</a>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="5" width="9" height="9" rx="3"/><rect x="19" y="18" width="9" height="9" rx="3"/><path d="M13 9.5h3a6 6 0 0 1 6 6v2.5M8.5 14v4a6 6 0 0 0 6 6H19"/></svg><div><strong>Orca861</strong><small>BOT STUDIO</small></div></div>
+      <nav aria-label="主导航">
+        <button id="nav-workflows" class="nav-btn selected" type="button" aria-current="page"><span aria-hidden="true">⌘</span>工作流</button>
+        <button id="nav-bots" class="nav-btn" type="button"><span aria-hidden="true">◉</span>我的 Bot</button>
+      </nav>
+      <div class="rail-footer"><span class="indicator"></span> 本地工作台</div>
+    </aside>
+    <main id="content" tabindex="-1">
+      <header class="page-head"><div><div class="eyebrow">ORCA861 <span>/</span> WORKSPACE</div><h1 id="page-title">工作流</h1><p id="page-description">描述协作方式，查看每个 Bot 如何传递任务。</p></div><button class="secondary" id="refresh" type="button">刷新数据</button></header>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="workflow-view">
+        <section class="card compose">
+          <div class="section-label">01 <span></span> 编排</div>
+          <h2>用自然语言组建工作流</h2>
+          <p class="hint">写出 Bot 名称、执行顺序和结束条件。生成后先核对流程图，再运行。</p>
+          <form id="draft-form"><label for="draft-text">工作流描述</label><textarea id="draft-text" required rows="3" placeholder="先让研究员和审阅员讨论，再由主笔总结。"></textarea>
+            <div class="planner"><label for="planner">编排方式</label><select id="planner"></select></div><div class="split"><div class="examples" id="examples" aria-label="描述示例"></div><button class="primary" id="draft-submit" type="submit">生成工作流</button></div>
+          </form>
+          <div id="draft-feedback" class="feedback" role="status"></div>
+        </section>
+        <section class="card">
+          <div class="split section-top"><div><div class="section-label">02 <span></span> 流程</div><h2>工作流图</h2></div><div class="select-wrap"><label for="workflow-picker">已保存的工作流</label><select id="workflow-picker"></select></div></div>
+          <p id="flow-source" class="hint"></p>
+          <div id="graph" class="graph"></div>
+          <div id="stage-list" class="stage-list"></div>
+        </section>
+        <section class="card">
+          <div class="split section-top"><div><div class="section-label">03 <span></span> 执行</div><h2>运行与记录</h2></div><div class="select-wrap"><label for="run-picker">历史运行</label><select id="run-picker"></select></div></div>
+          <form id="run-form"><label for="task">本次任务</label><textarea id="task" required rows="2" placeholder="例如：审阅这个设计，并给出一版可执行的方案。"></textarea>
+            <div class="split"><label class="checkbox"><input id="auto-start" type="checkbox" checked>自动执行到完成</label><button class="primary" id="run-submit" type="submit">开始新运行</button></div>
+          </form>
+          <div id="run-feedback" class="feedback" role="status"></div>
+          <div id="run-panel" hidden><div class="run-summary"><strong id="run-title"></strong><span id="run-status" class="pill"></span></div><div class="actions"><button class="secondary" id="step" type="button">执行下一步</button><button class="secondary" id="continue" type="button">自动继续</button><button class="danger" id="stop" type="button">停止运行</button></div><div class="run-conversation"><div><h3>对话记录</h3><ol id="events" class="timeline" aria-label="本次运行的公开对话"></ol></div>
+            <form id="group-form"><h3>加入群组对话</h3><label for="group-recipient">发言对象</label><select id="group-recipient"></select>
+            <label for="group-message">群组发言</label><textarea id="group-message" required maxlength="4000" rows="3" placeholder="加入这次讨论…"></textarea>
+            <button id="group-send" type="submit" class="primary">发送</button><p id="group-pending" class="hint" role="status"></p><div id="group-feedback" class="feedback" role="status"></div></form></div></div>
+        </section>
+      </div>
+      <div id="bots-view" hidden>
+        <section class="card">
+          <div class="split section-top"><div><div class="section-label">01 <span></span> 角色</div><h2>Bot 名册</h2></div><button id="new-bot" class="primary" type="button">＋ 新建 Bot</button></div>
+          <p class="hint">同一 Agent 可以创建多个角色。选中角色后可修改指令、配置资源或打开私聊。</p><div id="bot-list" class="bot-grid"></div>
+        </section>
+        <div id="editor" class="card">
+          <div class="section-label">02 <span></span> 配置</div><div class="split section-top"><h2 id="editor-title">新建 Bot</h2><button id="profile-chat" class="secondary" type="button" hidden>与此 Bot 私聊</button></div>
+          <form id="bot-form"><div class="form-grid"><div><label for="bot-name">Bot 名称</label><input id="bot-name" required maxlength="80" placeholder="例如：审阅员" autocomplete="off"></div><div><label for="provider">Agent 类型</label><select id="provider"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="zcode">ZCode</option><option value="opencode">OpenCode</option></select></div></div>
+            <label for="permission">权限模式</label><select id="permission"><option value="review">审阅：以检查和建议为主</option><option value="work">开发：允许在此 Bot 自己的工作区内编辑</option></select><label for="bot-instructions">角色指令</label><textarea id="bot-instructions" rows="5" placeholder="这个 Bot 的职责、工作方式与输出要求。"></textarea>
+            <p id="provider-info" class="hint capability"></p><button class="primary" type="submit" id="save-bot">创建 Bot</button>
+          </form><div id="bot-feedback" class="feedback" role="status"></div>
+          <section id="resources-panel" class="resources" hidden><h3>独立资源</h3><p class="hint">点击已保存的资源可继续编辑；类别与名称相同时覆盖原内容。对当前 Agent 的支持情况以能力说明为准。</p><div id="resource-list" class="resource-list"></div>
+            <form id="resource-form"><div class="form-grid"><div><label for="resource-kind">类别</label><select id="resource-kind"><option value="skill">Skill</option><option value="mcp">MCP</option><option value="plugin">插件</option><option value="instruction">指令文件</option></select></div><div><label for="resource-name">资源名称</label><input id="resource-name" required autocomplete="off"></div></div><label for="resource-content">内容</label><textarea id="resource-content" required rows="5" spellcheck="false"></textarea><p class="hint" id="resource-help"></p><button class="secondary" id="save-resource" type="submit">保存资源</button></form>
+            <div id="resource-feedback" class="feedback" role="status"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <aside id="chat" class="chat" role="region" aria-label="Bot 私聊" hidden>
+    <header class="chat-head"><div><div class="eyebrow">DIRECT MESSAGE</div><h2 id="chat-name">Bot 私聊</h2></div><button type="button" id="close-chat" class="icon-button" aria-label="关闭私聊">×</button></header>
+    <div class="chat-context" id="chat-context"></div>
+    <div id="messages" class="messages" role="log" aria-live="polite"></div>
+    <form id="chat-form"><label for="message">私聊消息</label><textarea required id="message" rows="3" placeholder="直接向这个 Bot 提问…"></textarea><label class="checkbox" id="forward-wrap" hidden><input id="forward" type="checkbox">把这条指示仅带入此 Bot 下次工作流发言</label><div class="split"><p class="hint">私聊回复不会广播给其他 Bot。</p><button id="send-message" class="primary" type="submit">发送</button></div><div id="chat-feedback" class="feedback" role="status"></div></form>
+  </aside>
+</body>
+</html>

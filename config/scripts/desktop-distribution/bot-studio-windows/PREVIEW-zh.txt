@@ -1,0 +1,13 @@
+Orca861 Bot Studio · Windows x64 桌面功能预览
+
+1. 完整解压 ZIP 到普通文件夹，双击 Orca861-BotStudio.exe。不要在压缩包中运行。
+2. 打开「我的 Bot」，选择 Agent、名称、角色和权限，保存。未安装 CLI 也可以先创建角色、设计工作流、查看流程图。
+3. 真正对话需要另行安装相应原生 CLI，并在 Windows 的 PATH 中可用；更改 PATH 后彻底关闭并重开工作台。先创建 Bot，再双击 Configure-Bot.cmd，为所选 Bot 使用原生登录。此包只内置工作台和 Python，不配送模型、账户、API 密钥或任何 Agent CLI。
+4. 在「工作流」里描述顺序、讨论或有界循环，查看图后再启动；点击任一节点可私聊。
+5. 全部数据保存在你的用户目录 .orca861\bot-studio，不存放在程序目录。关闭窗口会结束本地服务。只在本机回环通信；只有你配置/调用的 Agent 及其扩展会访问相应外部服务。
+
+这是什么：基于 Orca Electron 桌面源码中的 Bot Studio 窗口、进程启动层、Python 后端和 UI 制作的 Windows x64 免安装功能预览。没有原厂 Orca 更新服务。不是包含整个 Orca 编辑器、终端和工作树的完整 IDE 安装程序，也不是已签名正式版。独立源码补丁另附，完整 IDE 需在 Windows x64 主机上构建验收。请勿以管理员身份运行，也无需为此更改系统安全策略。
+
+兼容目标：Windows 10 / Windows 11 x64。本次验证了 Windows PE 架构、官方运行时 SHA-256、打包后的资源和桌面启动逻辑；不是 Windows 真机或各提供商真实账户验证。
+
+发行物：上游 Electron 43.8.6 Windows x64，运行时原 ZIP SHA-256 e4b7f67b4205e13780088e07b29d5c7d2decc10f2331fd62927f8ea7750e9ba8；保留根目录 LICENSE、LICENSES.chromium.html。CPython 3.14.10 Windows x64 embeddable ZIP，SHA-256 90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159；仅 python314._pth 配置为读取相邻工作台，未修改其二进制文件，许可证见 resources\bot-studio\python-runtime\LICENSE.txt。Orca 的 MIT 通知保留在 resources\bot-studio\LICENSE。
