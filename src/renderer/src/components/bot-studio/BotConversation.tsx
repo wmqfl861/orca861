@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
-import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/non-secure-context-uuid'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { TerminalKittyKeyboardModeTracker } from '../../../../shared/terminal/protocol/input-modes/terminal-kitty-keyboard-mode-tracker'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { openStandaloneTerminal } from '@/components/standalone-terminal/open-standalone-terminal'
-import { buildPreviewAppearanceOptions, buildPreviewTerminalOptions } from '@/components/dashboard-popout/preview-terminal-options'
+import { buildPreviewAppearanceOptions, buildPreviewTerminalOptions } from '@/components/standalone-terminal/rendering/preview-terminal-options'
 import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
 import { resolveEffectiveTerminalAppearance } from '@/lib/terminal/appearance/terminal-theme'
 
