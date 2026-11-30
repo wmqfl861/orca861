@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { WorkflowSelect } from './WorkflowSelect'
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { runBotStudioAction } from './bot-profiles'
 import {
   memberLabel,
   type OpenWorkflowBot,
@@ -56,31 +58,36 @@ export function WorkflowDiscussion({ run, workflow, bots, onUpdate, onOpenBot }:
     const text = message.trim()
     const target = asking ? recipient : ''
     if (delivery.current?.text !== text || delivery.current.recipient !== target) {
-      delivery.current = { text, recipient: target, id: crypto.randomUUID().replaceAll('-', '') }
+      delivery.current = { text, recipient: target, id: createNonSecureContextUuid().replaceAll('-', '') }
     }
-    sendingRef.current = true
-    setSending(true)
-    setError('')
-    try {
-      const data = (await window.api.botStudio.request(
-        `/api/runs/${encodeURIComponent(run.id)}/messages`,
-        {
-          message_id: delivery.current.id,
-          message: text,
-          recipient: target
-        }
-      )) as { run: WorkflowRun }
-      follow.current = true
-      setAway(false)
-      onUpdate(data.run)
-      delivery.current = null
-      setMessage('')
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      sendingRef.current = false
-      setSending(false)
-    }
+    const deliveryId = delivery.current.id
+    await runBotStudioAction(
+      () => {
+        sendingRef.current = true
+        setSending(true)
+        setError('')
+      },
+      async () => {
+        const data = (await window.api.botStudio.request(
+          `/api/runs/${encodeURIComponent(run.id)}/messages`,
+          {
+            message_id: deliveryId,
+            message: text,
+            recipient: target
+          }
+        )) as { run: WorkflowRun }
+        follow.current = true
+        setAway(false)
+        onUpdate(data.run)
+        delivery.current = null
+        setMessage('')
+      },
+      (error) => setError(String(error)),
+      () => {
+        sendingRef.current = false
+        setSending(false)
+      }
+    )
   }
 
   return (
