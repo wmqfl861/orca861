@@ -30,8 +30,6 @@ describe('a run answered together with another message', () => {
       precheckResult: null,
       usage: null,
       error: NOTICE,
-      startedAt: null,
-      dispatchedAt: null,
       createdAt: 1,
       runNumber: 25
     }
