@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 concurrency:
   group: orca861-upstream-merge-v1-4-284
@@ -38,21 +37,20 @@ jobs:
           test "$(git rev-parse v1.4.284^{commit})" = "d02f63665294434d86853308bdff93e484b43ca2"
           echo "Merge base: $(git merge-base HEAD v1.4.284)"
 
-      - name: Merge upstream, preferring upstream only for overlapping hunks
+      - name: Merge upstream while retaining the fork's workflow files
         shell: bash
         run: |
+          ours="$(git rev-parse HEAD)"
           set +e
-          git merge --no-edit --no-ff -X theirs v1.4.284
+          git merge --no-commit --no-ff -X theirs v1.4.284
           result=$?
           set -e
-          if [ "$result" -ne 0 ]; then
-            if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-              exit "$result"
-            fi
+          if [ "$result" -ne 0 ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            exit "$result"
           fi
           conflicts="$(git diff --name-only --diff-filter=U)"
           if [ -n "$conflicts" ]; then
-            echo "Resolving remaining conflicts in favor of upstream v1.4.284:"
+            echo "Resolving remaining overlapping conflicts in favor of upstream v1.4.284:"
             while IFS= read -r file; do
               [ -n "$file" ] || continue
               echo "  $file"
@@ -65,9 +63,10 @@ jobs:
             git diff --name-only --diff-filter=U
             exit 1
           fi
-          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-            git commit --no-edit
-          fi
+          # Keep the fork's CI workflows unchanged; the GITHUB_TOKEN cannot update workflow files.
+          git checkout "$ours" -- .github/workflows
+          git add -A
+          git commit -m "Merge upstream v1.4.284"
           echo "Upstream merge commit: $(git log -1 --format=%H)"
 
       - name: Restore Orca861-specific packaging and self-hosted service configuration
@@ -219,10 +218,10 @@ jobs:
           git status --short
           git log --oneline --graph -6
 
-      - name: Remove one-time merge workflow
+      - name: Remove one-time trigger file
         run: |
-          git rm .github/workflows/_sync-upstream-v1.4.284.yml docs/.orca861-upstream-sync-trigger
-          git commit -m "chore: remove one-time upstream merge workflow"
+          git rm docs/.orca861-upstream-sync-trigger
+          git commit -m "chore: remove one-time upstream merge trigger"
 
       - name: Push merged branch
         run: git push origin HEAD:refs/heads/upgrade/orca-v1.4.284
