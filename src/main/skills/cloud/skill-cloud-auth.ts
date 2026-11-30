@@ -1,3 +1,4 @@
+import { app } from 'electron'
 import type {
   SkillCloudOperation,
   SkillCloudOptions
@@ -36,7 +37,7 @@ export async function runSkillCloudOperation<T>(input: {
   }
   const override = input.options.authToken?.trim() || process.env.ORCA_CLOUD_AUTH_TOKEN?.trim()
   if (override) {
-    if (!allowsArtifactCloudAuthOverride()) {
+    if (!allowsArtifactCloudAuthOverride(process.env, app.isPackaged)) {
       throw new Error('Skill authentication overrides are available only in development builds.')
     }
     const value = await input.operation(override, apiUrl)
