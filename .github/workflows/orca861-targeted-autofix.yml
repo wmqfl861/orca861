@@ -46,7 +46,13 @@ jobs:
             src/renderer/src/components/bot-studio/WorkflowRunPanel.tsx
             resources/bot-studio/studio/web/app.js
           )
+          set +e
           pnpm exec oxlint --fix --config .oxlintrc.json "${FILES[@]}"
+          oxlint_status=$?
+          set -e
+          if [ "$oxlint_status" -gt 1 ]; then
+            exit "$oxlint_status"
+          fi
           pnpm exec oxfmt --write "${FILES[@]}"
           git diff --check
 
