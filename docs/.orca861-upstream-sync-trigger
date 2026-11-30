@@ -1,1 +1,1 @@
-Retry the one-time upstream v1.4.284 merge after granting workflows:write.
+Retry one-time v1.4.284 merge; keep existing fork workflows to avoid workflow-token scope.
