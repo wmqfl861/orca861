@@ -74,29 +74,26 @@ export function useResumeToastAutoDismiss(
         setFocusWithin(false)
       }
     }
+    // A focused action can unmount without a focusout event; observe the toast boundary instead
+    // of synchronizing React state in response to transient/details props during render effects.
+    const observer = new MutationObserver(() => {
+      if (!boundary.contains(document.activeElement)) {
+        setFocusWithin(false)
+      }
+    })
+    observer.observe(boundary, { childList: true, subtree: true })
     boundary.addEventListener('pointerenter', onPointerEnter)
     boundary.addEventListener('pointerleave', onPointerLeave)
     boundary.addEventListener('focusin', onFocusIn)
     boundary.addEventListener('focusout', onFocusOut)
     return () => {
+      observer.disconnect()
       boundary.removeEventListener('pointerenter', onPointerEnter)
       boundary.removeEventListener('pointerleave', onPointerLeave)
       boundary.removeEventListener('focusin', onFocusIn)
       boundary.removeEventListener('focusout', onFocusOut)
     }
   }, [rootRef])
-
-  // A focused button that unmounts (Retry, a row's Dismiss) leaves without a focusout.
-  useEffect(() => {
-    if (!focusWithin) {
-      return
-    }
-    const root = rootRef.current
-    const boundary = root?.closest<HTMLElement>('[data-sonner-toast]') ?? root
-    if (!boundary?.contains(document.activeElement)) {
-      setFocusWithin(false)
-    }
-  }, [focusWithin, transient, detailsShown, rootRef])
 
   // Becoming visible or regaining focus starts a fresh countdown, even if autoDismiss stayed true.
   useEffect(() => {
