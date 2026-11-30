@@ -89,7 +89,6 @@ export function WorkerDockRoster(props: {
   const {
     sorted,
     items,
-    holding,
     setHeld,
     isCommand,
     counts: itemCounts
@@ -161,12 +160,10 @@ export function WorkerDockRoster(props: {
   // Re-read after the list's size changes and once the rising rows land (they overflow it while they
   // rise); scrolling re-reads it from onScroll.
   useLayoutEffect(() => refade(), [refade, props.expanded, listRows, budget, morph.entering])
-  // The folding rows keep their order until they are gone.
-  if (holding && !morph.mounted) {
-    setHeld(null)
-  }
+  // The folding rows keep their order until they are gone; closing releases the held snapshot.
   const close = useLatestHandler((refocus: boolean) => {
     props.onExpandedChange(false)
+    setHeld(null)
     if (refocus) {
       pill.current?.focus()
     }
