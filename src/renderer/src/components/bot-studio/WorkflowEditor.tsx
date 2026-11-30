@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { WorkflowSelect } from './WorkflowSelect'
 import { memberLabel, type Workflow, type WorkflowMember } from './workflow-model'
+import { runBotStudioAction } from './bot-profiles'
 
 type Stage = Workflow['stages'][number]
 const kinds = { sequence: '顺序执行', discussion: '群组讨论', loop: '循环评审' }
@@ -98,23 +99,25 @@ export function WorkflowEditor({
       setError('每个工作流最多调用 120 次，请减少轮数或成员。')
       return
     }
-    setBusy(true)
-    setError('')
-    try {
-      const path = workflow
-        ? `/api/workflows/${encodeURIComponent(workflow.id)}/edit`
-        : '/api/workflows'
-      const response = (await window.api.botStudio.request(path, {
-        title: title.trim(),
-        stages,
-        ...(workflow && { revision: workflow.revision ?? 1 })
-      })) as { workflow: Workflow }
-      onSave(response.workflow)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
-    }
+    await runBotStudioAction(
+      () => {
+        setBusy(true)
+        setError('')
+      },
+      async () => {
+        const path = workflow
+          ? `/api/workflows/${encodeURIComponent(workflow.id)}/edit`
+          : '/api/workflows'
+        const response = (await window.api.botStudio.request(path, {
+          title: title.trim(),
+          stages,
+          ...(workflow && { revision: workflow.revision ?? 1 })
+        })) as { workflow: Workflow }
+        onSave(response.workflow)
+      },
+      (error) => setError(error instanceof Error ? error.message : String(error)),
+      () => setBusy(false)
+    )
   }
 
   return (
