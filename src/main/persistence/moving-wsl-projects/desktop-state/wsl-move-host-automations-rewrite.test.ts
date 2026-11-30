@@ -14,9 +14,9 @@ import {
 } from '../cutover-recovery/wsl-move-host-automations-lock'
 import {
   listWslMoveDesktopRewriteStores,
-  resetWslMoveDesktopRewriteStoresForTests,
-  type WslMoveDesktopRewriteContext
+  resetWslMoveDesktopRewriteStoresForTests
 } from './wsl-move-desktop-rewrite-stores'
+import { wslMoveDesktopRewriteContext } from './wsl-move-desktop-rewrite'
 import {
   registerWslMoveHostAutomationsStore,
   wslMoveAutomationsPending,
@@ -54,7 +54,7 @@ describe('the host-automations rewrite step', () => {
       removeCommittedWslMoveCutover(userDataPath, 'move-1')
     })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only the cutover.
-    const pass = store.run({ cutover } as unknown as WslMoveDesktopRewriteContext)
+    const pass = store.run(wslMoveDesktopRewriteContext(userDataPath, cutover))
     finishUndo()
     await Promise.all([undo, pass])
     expect(enable).not.toHaveBeenCalled()
@@ -80,7 +80,7 @@ describe('the host-automations rewrite step', () => {
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only the cutover.
       const pass = Promise.resolve(
-        store.run({ cutover } as unknown as WslMoveDesktopRewriteContext)
+        store.run(wslMoveDesktopRewriteContext(userDataPath, cutover))
       )
       const outcome = pass.then(
         () => 'finished',
@@ -133,7 +133,7 @@ describe('the host-automations rewrite step', () => {
 
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only the cutover.
       const firstPass = Promise.resolve(
-        store.run({ cutover } as unknown as WslMoveDesktopRewriteContext)
+        store.run(wslMoveDesktopRewriteContext(userDataPath, cutover))
       ).then(
         () => 'finished',
         (error: Error) => error.message
@@ -148,7 +148,7 @@ describe('the host-automations rewrite step', () => {
       expect(persisted ? wslMoveAutomationsPending(persisted) : []).toEqual(['auto-3'])
 
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only the cutover.
-      await store.run({ cutover } as unknown as WslMoveDesktopRewriteContext)
+      await store.run(wslMoveDesktopRewriteContext(userDataPath, cutover))
       expect(seenBatches).toEqual([['auto-1', 'auto-2', 'auto-3'], ['auto-3']])
     } finally {
       vi.useRealTimers()
