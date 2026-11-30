@@ -1,1 +1,1 @@
-Temporary trigger for the one-time v1.4.284 upstream merge workflow. This file is removed by the workflow after a successful merge.
+Retry the one-time upstream v1.4.284 merge after granting workflows:write.
