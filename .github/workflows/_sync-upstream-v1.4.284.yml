@@ -1,0 +1,82 @@
+name: One-time upstream merge v1.4.284
+
+on:
+  push:
+    branches:
+      - upgrade/orca-v1.4.284
+    paths:
+      - .github/workflows/_sync-upstream-v1.4.284.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orca861-upstream-merge-v1-4-284
+  cancel-in-progress: false
+
+jobs:
+  merge-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          ref: upgrade/orca-v1.4.284
+          fetch-depth: 0
+
+      - name: Configure merge identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream release
+        run: |
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags upstream refs/tags/v1.4.284:refs/tags/v1.4.284
+          test "$(git rev-parse v1.4.284^{commit})" = "d02f63665294434d86853308bdff93e484b43ca2"
+          echo "Merge base: $(git merge-base HEAD v1.4.284)"
+
+      - name: Merge upstream without discarding custom changes
+        id: merge
+        shell: bash
+        run: |
+          set +e
+          git merge --no-edit --no-ff v1.4.284
+          result=$?
+          set -e
+          if [ "$result" -ne 0 ]; then
+            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/orca861-merge-conflicts.txt"
+            echo "Merge conflicts:"
+            cat "$RUNNER_TEMP/orca861-merge-conflicts.txt"
+            git merge --abort || true
+            exit "$result"
+          fi
+          echo "merge_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Merged upstream v1.4.284 into $(git rev-parse --abbrev-ref HEAD)"
+
+      - name: Verify merged version and whitespace
+        if: success()
+        run: |
+          node -e "const p=require('./package.json'); if(p.version !== '1.4.284') { console.error('Unexpected package version:', p.version); process.exit(1); }"
+          git diff --check
+          git status --short
+
+      - name: Remove one-time merge workflow
+        if: success()
+        run: |
+          git rm .github/workflows/_sync-upstream-v1.4.284.yml
+          git commit -m "chore: remove one-time upstream merge workflow"
+
+      - name: Push merged branch
+        if: success()
+        run: git push origin HEAD:refs/heads/upgrade/orca-v1.4.284
+
+      - name: Upload merge conflict list
+        if: failure() && hashFiles('**/orca861-merge-conflicts.txt') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca861-upstream-merge-conflicts
+          path: ${{ runner.temp }}/orca861-merge-conflicts.txt
+          if-no-files-found: ignore
+          retention-days: 7
