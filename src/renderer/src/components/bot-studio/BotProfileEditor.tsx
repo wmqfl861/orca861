@@ -10,6 +10,7 @@ import {
   botRequest,
   errorText,
   providerNames,
+  runBotStudioAction,
   type BotInventory,
   type BotProfile,
   type Provider
@@ -40,26 +41,28 @@ export function BotProfileEditor({ bot, inventory, onSaved }: EditorProps) {
     }
     const trigger = (event.nativeEvent as SubmitEvent).submitter
     const openChat = !bot && !!installed && (trigger?.getAttribute('value') ?? 'chat') === 'chat'
-    setBusy(true)
-    setError('')
-    try {
-      const { bot: updated } = await botRequest<{ bot: BotProfile }>(
-        bot ? `/api/bots/${bot.id}/edit` : '/api/bots',
-        {
-          name: name.trim(),
-          role: role.trim(),
-          provider,
-          instructions,
-          permission_mode: permission
-        }
-      )
-      setSaved(true)
-      onSaved(updated, openChat)
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
-    }
+    await runBotStudioAction(
+      () => {
+        setBusy(true)
+        setError('')
+      },
+      async () => {
+        const { bot: updated } = await botRequest<{ bot: BotProfile }>(
+          bot ? `/api/bots/${bot.id}/edit` : '/api/bots',
+          {
+            name: name.trim(),
+            role: role.trim(),
+            provider,
+            instructions,
+            permission_mode: permission
+          }
+        )
+        setSaved(true)
+        onSaved(updated, openChat)
+      },
+      (error) => setError(errorText(error)),
+      () => setBusy(false)
+    )
   }
   return (
     <div className="studio-scroll scrollbar-sleek">
