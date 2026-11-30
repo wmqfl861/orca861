@@ -63,7 +63,8 @@ jobs:
             git diff --name-only --diff-filter=U
             exit 1
           fi
-          # Keep the fork's CI workflows unchanged; the GITHUB_TOKEN cannot update workflow files.
+          # Keep the fork's CI workflows unchanged; remove upstream-only workflow files too.
+          git rm -r -f .github/workflows
           git checkout "$ours" -- .github/workflows
           git add -A
           git commit -m "Merge upstream v1.4.284"
