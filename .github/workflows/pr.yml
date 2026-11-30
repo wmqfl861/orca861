@@ -770,6 +770,12 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
+      # This fork does not mirror upstream tags; the protocol contract needs the current release tag.
+      - name: Fetch upstream release tags
+        run: |
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags upstream '+refs/tags/v*:refs/tags/v*'
+
       - uses: ./.github/actions/install-node-dependencies
         with:
           native-runtime: node
