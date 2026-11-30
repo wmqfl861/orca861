@@ -43,8 +43,50 @@ import {
   linearWorkspaceTeamListRead
 } from './mobile-task-list-operations'
 import { githubWorkItemSearchRead } from '../providers/mobile-task-source-search-operations'
+import type { TaskGitHubWorkItemListRow } from '../providers/task-source-search-reply-schema'
 import { TrackerAccountDestinationError, trackerAccountWriteClient } from './tracker-account-host'
 import { taskSettingsWrite } from '../screen-state/mobile-task-runtime-operations'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isRepoIdentity(
+  value: unknown
+): value is NonNullable<GitHubRepoSources['issues']> {
+  return isRecord(value) && typeof value.owner === 'string' && typeof value.repo === 'string'
+}
+
+function isNullableRepoIdentity(value: unknown): value is GitHubRepoSources['issues'] {
+  return value === null || isRepoIdentity(value)
+}
+
+function isGitHubRepoSources(value: unknown): value is GitHubRepoSources {
+  return (
+    isRecord(value) &&
+    isNullableRepoIdentity(value.issues) &&
+    isNullableRepoIdentity(value.prs) &&
+    isNullableRepoIdentity(value.upstreamCandidate)
+  )
+}
+
+function isCompleteGitHubWorkItem(
+  item: TaskGitHubWorkItemListRow
+): item is Omit<GitHubWorkItem, 'repoId' | 'repoName'> {
+  return (
+    typeof item.id === 'string' &&
+    (item.type === 'issue' || item.type === 'pr') &&
+    typeof item.number === 'number' &&
+    Number.isInteger(item.number) &&
+    typeof item.title === 'string' &&
+    (item.state === 'open' || item.state === 'closed' || item.state === 'merged' || item.state === 'draft') &&
+    typeof item.url === 'string' &&
+    Array.isArray(item.labels) &&
+    item.labels.every((label) => typeof label === 'string') &&
+    typeof item.updatedAt === 'string' &&
+    (item.author === null || typeof item.author === 'string')
+  )
+}
 
 export type ProviderLoadActionsInput = Pick<
   RuntimeHydrationModel,
@@ -202,7 +244,7 @@ export function useMobileTasksProviderLoadActions<Model extends ProviderLoadActi
       taskPage = 0,
       isCurrent: () => boolean = () => true
     ): Promise<{
-      items: Array<Extract<TaskItem, { provider: 'github' }>>
+      items: Extract<TaskItem, { provider: 'github' }>[]
       failedCount: number
       errorTypes: ClassifiedError['type'][]
       sourcesByRepoId: Record<string, GitHubRepoSources>
@@ -229,19 +271,14 @@ export function useMobileTasksProviderLoadActions<Model extends ProviderLoadActi
               page: taskPageToGitHubApiPage(taskPage)
             })
             const decoded = githubWorkItemSearchRead.interpret(reply)
-            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the schema requires `items` and each row's `labels`, and types the other eight (`id`, `type`, `number`, `title`, `state`, `url`, `updatedAt`, `author`). Two gaps keep the cast: the salvaged members type as `T | undefined` where GitHubWorkItem declares them required, and `sources`/`errors`/`issueSourceFellBack` are deliberately `z.unknown()` because the two banner extractors below read them member by member with their own guards.
-            const envelope = decoded as {
-              items: Array<Omit<GitHubWorkItem, 'repoId' | 'repoName'>>
-              sources?: GitHubRepoSources
-              errors?: { issues?: { message: string } }
-              issueSourceFellBack?: true
-            }
             return {
-              items: envelope.items.map((item) => createGitHubTask(repo, item)),
-              sources: envelope.sources,
+              items: decoded.items
+                .filter(isCompleteGitHubWorkItem)
+                .map((item) => createGitHubTask(repo, item)),
+              sources: isGitHubRepoSources(decoded.sources) ? decoded.sources : undefined,
               errorTypes: getWorkItemPageErrorTypes(decoded.errors),
-              sourceError: extractGitHubIssueSourceError(repo, envelope),
-              sourceFallback: extractGitHubIssueSourceFallback(repo, envelope),
+              sourceError: extractGitHubIssueSourceError(repo, decoded),
+              sourceFallback: extractGitHubIssueSourceFallback(repo, decoded),
               repoId: repo.id
             }
           } catch (err) {
@@ -253,7 +290,7 @@ export function useMobileTasksProviderLoadActions<Model extends ProviderLoadActi
               isExpectedSshSkip && err instanceof Error ? err.message : err
             )
             return {
-              items: [] as Array<Extract<TaskItem, { provider: 'github' }>>,
+              items: [],
               repoId: repo.id,
               error: err instanceof Error ? err.message : 'Failed to load GitHub tasks'
             }
