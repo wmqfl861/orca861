@@ -1,1 +1,1 @@
-Retry one-time v1.4.284 merge; keep existing fork workflows to avoid workflow-token scope.
+Retry upstream merge after restoring the fork's complete workflow directory.
