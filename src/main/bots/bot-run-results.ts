@@ -52,6 +52,13 @@ import {
 
 export type BotRunCompletion = Awaited<NonNullable<AutomationLaunch['completion']>>
 
+/** A result-unavailable reason that ends a run without attempting another delivery. */
+export function botRunCompletionForUnavailable(reason: BotRunUnavailable): BotRunCompletion {
+  return reason === 'shared'
+    ? { status: 'completed', outputSnapshot: null, error: COPY.unavailable.shared }
+    : { status: 'dispatch_failed', error: COPY.unavailable[reason] }
+}
+
 export type BotRunDeliveryDependencies = BotOwnerNoticeDeps &
   resultNote.BotRunNoteDependencies & {
     sendToChat(bot: Bot, text: string, from: AgentMessageSource): Promise<unknown>
@@ -148,7 +155,7 @@ export async function deliverBotRunResult(
     return { status: 'completed', outputSnapshot: null, error: COPY.unavailable.shared }
   }
   if ('unavailable' in ended) {
-    return { status: 'dispatch_failed', error: COPY.unavailable[ended.unavailable] }
+    return botRunCompletionForUnavailable(ended.unavailable)
   }
   if (ended.outcome !== 'success') {
     notifyBotCouldNotFinish(
