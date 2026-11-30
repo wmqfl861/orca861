@@ -32,6 +32,10 @@ import type { MobileNewTabBotActions } from './tabs/MobileNewTabSheet'
 import type { MobileSessionItemLink } from './mobile-session-item-target'
 import { useSessionRouteRequest } from './use-session-route-request'
 
+function createBotChatLaunchLock(): string {
+  return `bot-chat:${Date.now().toString(36)}`
+}
+
 /** A bot's home route: its header facts, its panel, and its new chats from +; `access`, an access
  *  request its push asked to review, opens in the bot's panel. */
 export function useMobileSessionBot(
@@ -135,7 +139,7 @@ export function useMobileSessionBot(
 
   // Opens the chat the host made, armed before asking so a tab picked meanwhile wins over it.
   const openBotChat = async (ask: () => Promise<string>) => {
-    const lock = `bot-chat:${Date.now().toString(36)}`
+    const lock = createBotChatLaunchLock()
     pendingSelectionRef.current = launchedSelection(lock, {}, null)
     try {
       const sessionId = await ask()
