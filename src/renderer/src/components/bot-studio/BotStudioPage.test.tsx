@@ -4,8 +4,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import BotStudioPage from './BotStudioPage'
 
-vi.mock('@/store', () => ({ useAppStore: { getState: () => ({ settings: null }), subscribe: () => () => {} } }))
-vi.mock('@/store/index', () => ({ useAppStore: { getState: () => ({ settings: null }), subscribe: () => () => {} } }))
+vi.mock('@/store', () => ({
+  useAppStore: { getState: () => ({ settings: null }), subscribe: () => () => {} }
+}))
+vi.mock('@/store/index', () => ({
+  useAppStore: { getState: () => ({ settings: null }), subscribe: () => () => {} }
+}))
 vi.mock('@/components/standalone-terminal/rendering/preview-terminal-options', () => ({
   buildPreviewTerminalOptions: () => ({})
 }))
@@ -95,16 +99,28 @@ it('routes roster clicks and workflow nodes to the same native input for one Bot
 
 it('starts with all four providers and keeps a newly created Bot in the roster while configuring it', async () => {
   const saved = {
-    id: 'saved-writer', name: '记录员', role: '记录会议', provider: 'codex',
-    instructions: '', permission_mode: 'review', workspace: '', profile_path: ''
+    id: 'saved-writer',
+    name: '记录员',
+    role: '记录会议',
+    provider: 'codex',
+    instructions: '',
+    permission_mode: 'review',
+    workspace: '',
+    profile_path: ''
   }
   const capabilities = {
-    codex: { installed: true }, claude: { installed: false },
-    opencode: { installed: false }, zcode: { installed: false }
+    codex: { installed: true },
+    claude: { installed: false },
+    opencode: { installed: false },
+    zcode: { installed: false }
   }
   const request = vi.fn(async (path: string) => {
-    if (path === '/api/bots') return { bot: saved }
-    if (path.endsWith('/resources')) return { resources: [] }
+    if (path === '/api/bots') {
+      return { bot: saved }
+    }
+    if (path.endsWith('/resources')) {
+      return { resources: [] }
+    }
     return { bots: [], workflows: [], runs: [], capabilities }
   })
   vi.stubGlobal('api', { botStudio: { request } })
@@ -116,6 +132,11 @@ it('starts with all four providers and keeps a newly created Bot in the roster w
   fireEvent.change(screen.getByRole('textbox', { name: '职责' }), { target: { value: saved.role } })
   fireEvent.click(screen.getByRole('button', { name: '仅创建' }))
   expect(await screen.findByRole('button', { name: '打开 记录员 的 Codex 对话' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '配置与资源' }).getAttribute('aria-pressed')).toBe('true')
-  expect(request).toHaveBeenCalledWith('/api/bots', expect.objectContaining({ role: saved.role, name: saved.name }))
+  expect(screen.getByRole('button', { name: '配置与资源' }).getAttribute('aria-pressed')).toBe(
+    'true'
+  )
+  expect(request).toHaveBeenCalledWith(
+    '/api/bots',
+    expect.objectContaining({ role: saved.role, name: saved.name })
+  )
 })

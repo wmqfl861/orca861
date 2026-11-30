@@ -5,7 +5,10 @@ import { TerminalKittyKeyboardModeTracker } from '../../../../shared/terminal/pr
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { openStandaloneTerminal } from '@/components/standalone-terminal/open-standalone-terminal'
-import { buildPreviewAppearanceOptions, buildPreviewTerminalOptions } from '@/components/standalone-terminal/rendering/preview-terminal-options'
+import {
+  buildPreviewAppearanceOptions,
+  buildPreviewTerminalOptions
+} from '@/components/standalone-terminal/rendering/preview-terminal-options'
 import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
 import { resolveEffectiveTerminalAppearance } from '@/lib/terminal/appearance/terminal-theme'
 
@@ -88,7 +91,9 @@ function openConversation(bot: Bot, parent: HTMLDivElement, fresh: boolean) {
   let lastDark = dark
   const syncAppearance = (): void => {
     const next = useAppStore.getState().settings
-    if (!next || (next === lastSettings && colorScheme.matches === lastDark)) return
+    if (!next || (next === lastSettings && colorScheme.matches === lastDark)) {
+      return
+    }
     lastSettings = next
     lastDark = colorScheme.matches
     const palette = resolveEffectiveTerminalAppearance(next, lastDark)
@@ -98,7 +103,9 @@ function openConversation(bot: Bot, parent: HTMLDivElement, fresh: boolean) {
     Object.assign(view.terminal.options, buildPreviewAppearanceOptions(next, macAlt === 'true'), {
       theme: theme ?? {},
       minimumContrastRatio: resolveTerminalMinimumContrastRatio(
-        theme?.background, palette.mode, next.terminalMinimumContrastRatio
+        theme?.background,
+        palette.mode,
+        next.terminalMinimumContrastRatio
       )
     })
     resize()

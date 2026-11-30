@@ -97,7 +97,11 @@ export function BotResources({ botId }: { botId: string }) {
             size="sm"
             variant="outline"
             disabled={!resources}
-            onClick={() => { setEditing(false); setError(''); setDraft({ ...blankResource }) }}
+            onClick={() => {
+              setEditing(false)
+              setError('')
+              setDraft({ ...blankResource })
+            }}
           >
             添加资源
           </Button>
@@ -112,7 +116,11 @@ export function BotResources({ botId }: { botId: string }) {
           variant="ghost"
           size="sm"
           disabled={busy}
-          onClick={() => { setEditing(true); setError(''); setDraft(item) }}
+          onClick={() => {
+            setEditing(true)
+            setError('')
+            setDraft(item)
+          }}
         >
           {kinds[item.kind]} · {item.name}
         </Button>
@@ -173,7 +181,10 @@ export function BotResources({ botId }: { botId: string }) {
               variant="ghost"
               type="button"
               disabled={busy}
-              onClick={() => { setError(''); setDraft(null) }}
+              onClick={() => {
+                setError('')
+                setDraft(null)
+              }}
             >
               取消
             </Button>

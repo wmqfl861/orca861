@@ -50,7 +50,9 @@ export function WorkflowRunPanel({
   const running = run.status === 'running'
   const waiting = run.busy || run.automatic || !!action
   const currentRun = useRef(run)
-  useEffect(() => { currentRun.current = run }, [run])
+  useEffect(() => {
+    currentRun.current = run
+  }, [run])
 
   const stagesDone = run.status === 'completed' ? workflow.stages.length : run.stage_index
   const retryable = run.status === 'failed' || run.status === 'interrupted'
@@ -70,13 +72,31 @@ export function WorkflowRunPanel({
         const base = currentRun.current
         const cursor = base.event_seq ?? base.events.at(-1)?.seq ?? 0
         const { run: delta } = (await window.api.botStudio.request(`${url}/updates/${cursor}`)) as {
-          run: Pick<WorkflowRun, 'id' | 'events' | 'event_seq' | 'status' | 'stage_index' | 'round_index' | 'turn_index' | 'busy' | 'automatic' | 'discussion_pending' | 'error'>
+          run: Pick<
+            WorkflowRun,
+            | 'id'
+            | 'events'
+            | 'event_seq'
+            | 'status'
+            | 'stage_index'
+            | 'round_index'
+            | 'turn_index'
+            | 'busy'
+            | 'automatic'
+            | 'discussion_pending'
+            | 'error'
+          >
         }
         if (!cancelled) {
           setPollError('')
-          if (delta.events.length || delta.event_seq !== cursor || delta.status !== base.status ||
-              Boolean(delta.busy) !== Boolean(base.busy) || Boolean(delta.automatic) !== Boolean(base.automatic) ||
-              delta.discussion_pending?.message_id !== base.discussion_pending?.message_id) {
+          if (
+            delta.events.length ||
+            delta.event_seq !== cursor ||
+            delta.status !== base.status ||
+            Boolean(delta.busy) !== Boolean(base.busy) ||
+            Boolean(delta.automatic) !== Boolean(base.automatic) ||
+            delta.discussion_pending?.message_id !== base.discussion_pending?.message_id
+          ) {
             onUpdate({ ...base, ...delta, events: [...base.events, ...delta.events] })
           }
         }
@@ -86,11 +106,19 @@ export function WorkflowRunPanel({
         }
       } finally {
         if (!cancelled) {
-          timer = setTimeout(refresh, currentRun.current.status === 'running' || currentRun.current.discussion_pending ? 750 : 2500)
+          timer = setTimeout(
+            refresh,
+            currentRun.current.status === 'running' || currentRun.current.discussion_pending
+              ? 750
+              : 2500
+          )
         }
       }
     }
-    timer = setTimeout(refresh, currentRun.current.status === 'running' || currentRun.current.discussion_pending ? 750 : 2500)
+    timer = setTimeout(
+      refresh,
+      currentRun.current.status === 'running' || currentRun.current.discussion_pending ? 750 : 2500
+    )
     return () => {
       cancelled = true
       clearTimeout(timer)
@@ -107,8 +135,15 @@ export function WorkflowRunPanel({
     try {
       const review = mode === 'approve' || mode === 'end'
       const event_seq = run.event_seq ?? run.events.at(-1)?.seq ?? 0
-      const body = review ? { decision: mode, note: reviewNote.trim(), event_seq } : mode === 'retry' ? { event_seq } : {}
-      const data = (await window.api.botStudio.request(`${url}/${review ? 'review' : mode}`, body)) as {
+      const body = review
+        ? { decision: mode, note: reviewNote.trim(), event_seq }
+        : mode === 'retry'
+          ? { event_seq }
+          : {}
+      const data = (await window.api.botStudio.request(
+        `${url}/${review ? 'review' : mode}`,
+        body
+      )) as {
         run: WorkflowRun
       }
       onUpdate(data.run)
@@ -153,28 +188,59 @@ export function WorkflowRunPanel({
         )}
       </div>
       <div className="studio-run-progress">
-        <span>已完成 {stagesDone} / {workflow.stages.length} 个阶段</span>
+        <span>
+          已完成 {stagesDone} / {workflow.stages.length} 个阶段
+        </span>
         <progress aria-label="已完成阶段" max={workflow.stages.length} value={stagesDone} />
       </div>
       <p className="whitespace-pre-wrap break-words text-sm">{run.task}</p>
       <WorkflowOutput run={run} label={label} />
-      {retryable && <section className="studio-decision">
-        <h3>{run.status === 'interrupted' ? '执行中断' : '这一步未完成'}</h3>
-        <p>{run.error || run.events.findLast((e) => e.kind === 'error')?.text}</p>
-        <p className="studio-meta">重试会再次调用当前成员。若上次已写入文件，请先核对工作区。</p>
-        <Button type="button" size="sm" disabled={waiting} onClick={() => void advance('retry')}>
-          {action === 'retry' ? '正在重试…' : '重试当前步骤'}</Button>
-      </section>}
-      {run.status === 'needs_review' && <section className="studio-decision">
-        <h3>处理人工复核</h3>
-        <p>已达到本阶段的轮数上限。请核对回复与通过条件，再决定是否继续。</p>
-        <p className="studio-review-condition">通过条件 · {workflow.stages[run.stage_index]?.stop_condition}</p>
-        <Textarea aria-label="复核意见" placeholder="复核意见（选填）" maxLength={1000}
-          disabled={waiting} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} />
-        <div className="studio-editor-actions"><Button type="button" size="sm" disabled={waiting}
-          onClick={() => void advance('approve')}>{run.stage_index + 1 === workflow.stages.length ? '通过并完成运行' : '通过此阶段'}</Button>
-          <Button type="button" size="sm" variant="outline" disabled={waiting} onClick={() => void advance('end')}>结束本次运行</Button></div>
-      </section>}
+      {retryable && (
+        <section className="studio-decision">
+          <h3>{run.status === 'interrupted' ? '执行中断' : '这一步未完成'}</h3>
+          <p>{run.error || run.events.findLast((e) => e.kind === 'error')?.text}</p>
+          <p className="studio-meta">重试会再次调用当前成员。若上次已写入文件，请先核对工作区。</p>
+          <Button type="button" size="sm" disabled={waiting} onClick={() => void advance('retry')}>
+            {action === 'retry' ? '正在重试…' : '重试当前步骤'}
+          </Button>
+        </section>
+      )}
+      {run.status === 'needs_review' && (
+        <section className="studio-decision">
+          <h3>处理人工复核</h3>
+          <p>已达到本阶段的轮数上限。请核对回复与通过条件，再决定是否继续。</p>
+          <p className="studio-review-condition">
+            通过条件 · {workflow.stages[run.stage_index]?.stop_condition}
+          </p>
+          <Textarea
+            aria-label="复核意见"
+            placeholder="复核意见（选填）"
+            maxLength={1000}
+            disabled={waiting}
+            value={reviewNote}
+            onChange={(e) => setReviewNote(e.target.value)}
+          />
+          <div className="studio-editor-actions">
+            <Button
+              type="button"
+              size="sm"
+              disabled={waiting}
+              onClick={() => void advance('approve')}
+            >
+              {run.stage_index + 1 === workflow.stages.length ? '通过并完成运行' : '通过此阶段'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={waiting}
+              onClick={() => void advance('end')}
+            >
+              结束本次运行
+            </Button>
+          </div>
+        </section>
+      )}
       {running && (
         <>
           <div className="flex flex-wrap gap-2">
