@@ -3,19 +3,6 @@ export type GitHubSourceOwnerRepo = {
   repo: string
 }
 
-export type GitHubSourceErrorEnvelope = {
-  sources?: {
-    issues: GitHubSourceOwnerRepo | null
-    prs?: GitHubSourceOwnerRepo | null
-  } | null
-  errors?: {
-    issues?: {
-      message: string
-    } | null
-  } | null
-  issueSourceFellBack?: true
-}
-
 export type GitHubIssueSourceError = {
   repoId: string
   repoPath: string
@@ -29,12 +16,32 @@ export type GitHubIssueSourceFallback = {
   repoLabel: string
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isSourceOwnerRepo(value: unknown): value is GitHubSourceOwnerRepo {
+  return isRecord(value) && typeof value.owner === 'string' && typeof value.repo === 'string'
+}
+
+function readIssueError(value: unknown): { message: string } | null {
+  return isRecord(value) && typeof value.message === 'string' ? { message: value.message } : null
+}
+
 export function extractGitHubIssueSourceError(
   repo: { id: string; path: string },
-  envelope: GitHubSourceErrorEnvelope
+  envelope: unknown
 ): GitHubIssueSourceError | null {
-  const issueError = envelope.errors?.issues
-  const issueSource = envelope.sources?.issues
+  if (!isRecord(envelope)) {
+    return null
+  }
+  const sources = isRecord(envelope.sources) ? envelope.sources : null
+  const errors = isRecord(envelope.errors) ? envelope.errors : null
+  if (!sources || !errors) {
+    return null
+  }
+  const issueSource = isSourceOwnerRepo(sources.issues) ? sources.issues : null
+  const issueError = readIssueError(errors.issues)
   if (!issueError || !issueSource) {
     return null
   }
@@ -48,12 +55,13 @@ export function extractGitHubIssueSourceError(
 
 export function extractGitHubIssueSourceFallback(
   repo: { id: string; path: string; displayName: string },
-  envelope: GitHubSourceErrorEnvelope
+  envelope: unknown
 ): GitHubIssueSourceFallback | null {
-  if (envelope.issueSourceFellBack !== true) {
+  if (!isRecord(envelope) || envelope.issueSourceFellBack !== true) {
     return null
   }
-  const prSource = envelope.sources?.prs
+  const sources = isRecord(envelope.sources) ? envelope.sources : null
+  const prSource = sources && isSourceOwnerRepo(sources.prs) ? sources.prs : null
   return {
     repoId: repo.id,
     repoPath: repo.path,
