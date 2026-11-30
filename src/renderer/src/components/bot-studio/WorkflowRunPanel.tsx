@@ -12,6 +12,7 @@ import {
   type WorkflowMember,
   type WorkflowRun
 } from './workflow-model'
+import { runBotStudioAction } from './bot-profiles'
 
 export const runLabels = {
   running: '等待执行',
@@ -104,15 +105,14 @@ export function WorkflowRunPanel({
         if (!cancelled) {
           setPollError(String(e))
         }
-      } finally {
-        if (!cancelled) {
-          timer = setTimeout(
-            refresh,
-            currentRun.current.status === 'running' || currentRun.current.discussion_pending
-              ? 750
-              : 2500
-          )
-        }
+      }
+      if (!cancelled) {
+        timer = setTimeout(
+          refresh,
+          currentRun.current.status === 'running' || currentRun.current.discussion_pending
+            ? 750
+            : 2500
+        )
       }
     }
     timer = setTimeout(
@@ -126,54 +126,60 @@ export function WorkflowRunPanel({
   }, [url, active, onUpdate])
 
   async function advance(mode: 'advance' | 'continue' | 'stop' | 'retry' | 'approve' | 'end') {
-    if (mode === 'stop') {
-      setStopping(true)
-    } else {
-      setAction(mode)
-    }
-    setError('')
-    try {
-      const review = mode === 'approve' || mode === 'end'
-      const event_seq = run.event_seq ?? run.events.at(-1)?.seq ?? 0
-      const body = review
-        ? { decision: mode, note: reviewNote.trim(), event_seq }
-        : mode === 'retry'
-          ? { event_seq }
-          : {}
-      const data = (await window.api.botStudio.request(
-        `${url}/${review ? 'review' : mode}`,
-        body
-      )) as {
-        run: WorkflowRun
+    await runBotStudioAction(
+      () => {
+        if (mode === 'stop') {
+          setStopping(true)
+        } else {
+          setAction(mode)
+        }
+        setError('')
+      },
+      async () => {
+        const review = mode === 'approve' || mode === 'end'
+        const event_seq = run.event_seq ?? run.events.at(-1)?.seq ?? 0
+        const body = review
+          ? { decision: mode, note: reviewNote.trim(), event_seq }
+          : mode === 'retry'
+            ? { event_seq }
+            : {}
+        const data = (await window.api.botStudio.request(
+          `${url}/${review ? 'review' : mode}`,
+          body
+        )) as {
+          run: WorkflowRun
+        }
+        onUpdate(data.run)
+      },
+      (error) => setError(String(error)),
+      () => {
+        if (mode === 'stop') {
+          setStopping(false)
+        } else {
+          setAction('')
+        }
       }
-      onUpdate(data.run)
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      if (mode === 'stop') {
-        setStopping(false)
-      } else {
-        setAction('')
-      }
-    }
+    )
   }
 
   async function sendNote() {
-    setSending(true)
-    setError('')
-    setReceipt('')
-    try {
-      await window.api.botStudio.request(`${url}/instructions`, {
-        bot_id: target,
-        message: note.trim()
-      })
-      setNote('')
-      setReceipt(`指示已排队，将在 ${label(target)} 下次执行时单独发送。`)
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      setSending(false)
-    }
+    await runBotStudioAction(
+      () => {
+        setSending(true)
+        setError('')
+        setReceipt('')
+      },
+      async () => {
+        await window.api.botStudio.request(`${url}/instructions`, {
+          bot_id: target,
+          message: note.trim()
+        })
+        setNote('')
+        setReceipt(`指示已排队，将在 ${label(target)} 下次执行时单独发送。`)
+      },
+      (error) => setError(String(error)),
+      () => setSending(false)
+    )
   }
 
   return (
