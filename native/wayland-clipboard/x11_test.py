@@ -1,6 +1,8 @@
+import ctypes
 import os
 import select
 import subprocess
+import time
 import sys
 import tempfile
 import unittest
@@ -26,7 +28,21 @@ class X11PublisherTest(unittest.TestCase):
             number = os.read(reader, 32).decode().strip()
             if not number.isdecimal():
                 raise RuntimeError("Invalid private display number")
-            cls.env = {**os.environ, "DISPLAY": ":" + number, "GDK_BACKEND": "wayland",
+            display = ":" + number
+            x11 = ctypes.CDLL("libX11.so.6")
+            x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+            x11.XOpenDisplay.restype = ctypes.c_void_p
+            x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+            deadline = time.monotonic() + 5
+            while True:
+                connection = x11.XOpenDisplay(display.encode())
+                if connection:
+                    x11.XCloseDisplay(connection)
+                    break
+                if cls.display.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError("Private X server did not become ready")
+                time.sleep(0.05)
+            cls.env = {**os.environ, "DISPLAY": display, "GDK_BACKEND": "wayland",
                        "XAUTHORITY": os.path.join(cls.directory.name, "unused-authority"),
                        "ORCA_BACKGROUND_LAUNCH": "1"}
         except BaseException:
