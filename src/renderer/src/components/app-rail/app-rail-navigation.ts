@@ -18,23 +18,28 @@ type PageCloseActions = Pick<
   | 'closePluginsPage'
 >
 
+type RailNavigationState = Pick<
+  AppState,
+  'activeView' | 'worktreeNavHistory' | 'worktreeNavHistoryIndex'
+> &
+  Pick<UISlice, 'setActiveView'> &
+  PageCloseActions
+
 /** The store API needed to return from a page to the terminal view. */
 export type RailNavigationStore = {
-  getState: () => Pick<AppState, 'activeView' | 'worktreeNavHistory' | 'worktreeNavHistoryIndex'> &
-    Pick<UISlice, 'setActiveView'> &
-    PageCloseActions
+  getState: () => RailNavigationState
   setState: (partial: Pick<AppState, 'worktreeNavHistoryIndex'>) => void
 }
 
 /** The additional sidebar state used by list-rail actions. */
+type RailListNavigationState = RailNavigationState &
+  Pick<
+    AppState,
+    'sidebarBody' | 'sidebarOpen' | 'toggleSidebar' | 'setSidebarBody' | 'setSidebarOpen'
+  >
+
 type RailListNavigationStore = {
-  getState: () => RailNavigationStore['getState'] extends () => infer State
-    ? State &
-        Pick<
-          AppState,
-          'sidebarBody' | 'sidebarOpen' | 'toggleSidebar' | 'setSidebarBody' | 'setSidebarOpen'
-        >
-    : never
+  getState: () => RailListNavigationState
   setState: RailNavigationStore['setState']
 }
 
