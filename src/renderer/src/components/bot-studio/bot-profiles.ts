@@ -29,3 +29,20 @@ export async function botRequest<T>(path: string, body?: Record<string, unknown>
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+
+export async function runBotStudioAction(
+  onStart: () => void,
+  action: () => Promise<void>,
+  onError: (error: unknown) => void,
+  onFinish: () => void
+): Promise<void> {
+  onStart()
+  try {
+    await action()
+  } catch (error) {
+    onError(error)
+  } finally {
+    onFinish()
+  }
+}
