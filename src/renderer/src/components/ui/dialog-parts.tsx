@@ -118,16 +118,17 @@ function DialogDisclosure({
         onOpenChange?.(next)
       }}
     >
-      <CollapsibleTrigger
-        aria-controls={contentId}
-        className={cn(
-          'flex w-fit items-center gap-1 rounded-sm text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-          status && 'h-5 max-w-full min-w-0 gap-1.5 leading-5',
-          status === 'warning' && 'text-status-warning-text hover:text-status-warning-text'
-        )}
-      >
+      <CollapsibleTrigger aria-controls={contentId} variant="chat">
         {status ? null : chevronIcon}
-        {label}
+        <span
+          className={
+            status === 'warning'
+              ? 'text-status-warning-text group-hover:text-status-warning-text'
+              : undefined
+          }
+        >
+          {label}
+        </span>
         {status ? chevronIcon : null}
       </CollapsibleTrigger>
       <CollapsibleContent
