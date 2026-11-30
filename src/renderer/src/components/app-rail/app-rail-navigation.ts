@@ -43,7 +43,10 @@ type RailListNavigationStore = {
   setState: RailNavigationStore['setState']
 }
 
-const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal' | 'bots' | 'bot-workflows'>, keyof PageCloseActions> = {
+const CLOSE_PAGE: Record<
+  Exclude<UISlice['activeView'], 'terminal' | 'bots' | 'bot-workflows'>,
+  keyof PageCloseActions
+> = {
   tasks: 'closeTaskPage',
   automations: 'closeAutomationsPage',
   artifacts: 'closeArtifactsPage',
@@ -151,7 +154,10 @@ export function activateWorkspacesRailItem(store: RailListNavigationStore): void
  * caller does what it always did. The store writes land before `action`, so a board or drawer it opens commits with
  * the list already showing and never sees the collapsed list close it.
  */
-export function showWorkspaceListThen(store: RailListNavigationStore, action?: () => void): boolean {
+export function showWorkspaceListThen(
+  store: RailListNavigationStore,
+  action?: () => void
+): boolean {
   if (!selectRailPageHidesWorkspaceList(store.getState())) {
     return false
   }

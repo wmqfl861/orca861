@@ -152,9 +152,7 @@ export function useMobileTasksRouteAndItemState() {
     [effectiveRepoKey]
   )
   const [items, setItems] = useState<TaskItem[]>([])
-  const [githubPages, setGithubPages] = useState<
-    Extract<TaskItem, { provider: 'github' }>[]
-  >([])
+  const [githubPages, setGithubPages] = useState<Extract<TaskItem, { provider: 'github' }>[]>([])
   const [githubCountedTotalPages, setGithubCountedTotalPages] = useState<number | null>(null)
   const [githubPaginationLoading, setGithubPaginationLoading] = useState(false)
   const [githubRepoSources, setGithubRepoSources] = useState<Record<string, GitHubRepoSources>>({})

@@ -166,7 +166,13 @@ export function WorkflowDraft({
   )
 }
 
-export function NewRun({ workflow, onStart }: { workflow: Workflow; onStart: (r: WorkflowRun) => void }) {
+export function NewRun({
+  workflow,
+  onStart
+}: {
+  workflow: Workflow
+  onStart: (r: WorkflowRun) => void
+}) {
   const [task, setTask] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -215,4 +221,3 @@ export function NewRun({ workflow, onStart }: { workflow: Workflow; onStart: (r:
     </form>
   )
 }
-

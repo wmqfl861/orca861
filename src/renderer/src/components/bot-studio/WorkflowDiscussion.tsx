@@ -58,7 +58,11 @@ export function WorkflowDiscussion({ run, workflow, bots, onUpdate, onOpenBot }:
     const text = message.trim()
     const target = asking ? recipient : ''
     if (delivery.current?.text !== text || delivery.current.recipient !== target) {
-      delivery.current = { text, recipient: target, id: createNonSecureContextUuid().replaceAll('-', '') }
+      delivery.current = {
+        text,
+        recipient: target,
+        id: createNonSecureContextUuid().replaceAll('-', '')
+      }
     }
     const deliveryId = delivery.current.id
     await runBotStudioAction(

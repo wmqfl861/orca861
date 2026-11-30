@@ -79,9 +79,7 @@ describe('the host-automations rewrite step', () => {
         throw new Error('expected a main-side store')
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only the cutover.
-      const pass = Promise.resolve(
-        store.run(wslMoveDesktopRewriteContext(userDataPath, cutover))
-      )
+      const pass = Promise.resolve(store.run(wslMoveDesktopRewriteContext(userDataPath, cutover)))
       const outcome = pass.then(
         () => 'finished',
         (error: Error) => error.message

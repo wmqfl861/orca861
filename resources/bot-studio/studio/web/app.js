@@ -502,7 +502,7 @@
       }
       const who =
         event.kind === 'user'
-          ? `你${event.recipient ? ' → ' + botLabel(event.recipient) : ''}`
+          ? `你${event.recipient ? ` → ${botLabel(event.recipient)}` : ''}`
           : event.kind === 'reply_error'
             ? '点名回复失败'
             : event.bot_id
@@ -905,7 +905,7 @@
     $('message').focus()
     try {
       const data = await api(
-        `${paths.bot(id)}/chat${chatRun ? '?run_id=' + encodeURIComponent(chatRun) : ''}`
+        `${paths.bot(id)}/chat${chatRun ? `?run_id=${encodeURIComponent(chatRun)}` : ''}`
       )
       if (version === chatVersion) {
         renderMessages(data.messages)

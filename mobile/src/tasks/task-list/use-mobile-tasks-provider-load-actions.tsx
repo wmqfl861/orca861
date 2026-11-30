@@ -51,9 +51,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function isRepoIdentity(
-  value: unknown
-): value is NonNullable<GitHubRepoSources['issues']> {
+function isRepoIdentity(value: unknown): value is NonNullable<GitHubRepoSources['issues']> {
   return isRecord(value) && typeof value.owner === 'string' && typeof value.repo === 'string'
 }
 
@@ -79,7 +77,10 @@ function isCompleteGitHubWorkItem(
     typeof item.number === 'number' &&
     Number.isInteger(item.number) &&
     typeof item.title === 'string' &&
-    (item.state === 'open' || item.state === 'closed' || item.state === 'merged' || item.state === 'draft') &&
+    (item.state === 'open' ||
+      item.state === 'closed' ||
+      item.state === 'merged' ||
+      item.state === 'draft') &&
     typeof item.url === 'string' &&
     Array.isArray(item.labels) &&
     item.labels.every((label) => typeof label === 'string') &&

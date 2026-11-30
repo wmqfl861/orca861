@@ -30,7 +30,6 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-
 export async function runBotStudioAction(
   onStart: () => void,
   action: () => Promise<void>,
