@@ -29,6 +29,8 @@ export const taskGitHubWorkItemListSchema = z.looseObject({
   issueSourceFellBack: z.unknown().optional()
 })
 
+export type TaskGitHubWorkItemListRow = z.infer<typeof workItemRow>
+
 // GitLab can return items with an in-band not_found error; require items without making optional error fatal.
 export const taskGitLabWorkItemListSchema = z.looseObject({
   items: salvagingArray(workItemRow),
