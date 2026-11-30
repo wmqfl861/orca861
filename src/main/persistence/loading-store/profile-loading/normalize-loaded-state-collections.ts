@@ -65,7 +65,7 @@ export function normalizeLoadedHostSessions(
 }
 
 export function normalizeLoadedAutomationRuns(
-  parsed: PersistedState,
+  parsed: Pick<PersistedState, 'automationRuns'>,
   markNeedsSave: () => void
 ): PersistedState['automationRuns'] {
   if (!Array.isArray(parsed.automationRuns)) {
