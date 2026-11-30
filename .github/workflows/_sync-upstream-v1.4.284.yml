@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write
 
 concurrency:
   group: orca861-upstream-merge-v1-4-284
