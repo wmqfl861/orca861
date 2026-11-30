@@ -34,8 +34,6 @@ jobs:
         run: |
           set -euo pipefail
           FILES=(
-            .github/workflows/pr.yml
-            .github/workflows/zcode-credential-contract.yml
             src/main/ipc/settings/settings.ts
             src/main/ipc/settings/settings-update-side-effects.ts
             src/main/daemon/executable-host/windows/daemon-host-manifest.ts
