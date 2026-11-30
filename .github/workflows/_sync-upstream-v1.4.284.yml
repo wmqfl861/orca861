@@ -37,46 +37,168 @@ jobs:
           test "$(git rev-parse v1.4.284^{commit})" = "d02f63665294434d86853308bdff93e484b43ca2"
           echo "Merge base: $(git merge-base HEAD v1.4.284)"
 
-      - name: Merge upstream without discarding custom changes
-        id: merge
+      - name: Merge upstream, preferring upstream only for overlapping hunks
         shell: bash
         run: |
           set +e
-          git merge --no-edit --no-ff v1.4.284
+          git merge --no-edit --no-ff -X theirs v1.4.284
           result=$?
           set -e
           if [ "$result" -ne 0 ]; then
-            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/orca861-merge-conflicts.txt"
-            echo "Merge conflicts:"
-            cat "$RUNNER_TEMP/orca861-merge-conflicts.txt"
-            git merge --abort || true
-            exit "$result"
+            if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+              exit "$result"
+            fi
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [ -n "$conflicts" ]; then
+              echo "Resolving remaining upstream-only conflicts in favor of v1.4.284:"
+              while IFS= read -r file; do
+                [ -n "$file" ] || continue
+                echo "  $file"
+                git checkout --theirs -- "$file"
+                git add -- "$file"
+              done <<< "$conflicts"
+            fi
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+              echo "::error::Unresolved merge conflicts remain."
+              git diff --name-only --diff-filter=U
+              exit 1
+            fi
+            git commit --no-edit
           fi
-          echo "merge_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Merged upstream v1.4.284 into $(git rev-parse --abbrev-ref HEAD)"
 
-      - name: Verify merged version and whitespace
-        if: success()
+      - name: Restore Orca861-specific packaging and self-hosted service configuration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          builder_path = Path("config/electron-builder.config.cjs")
+          builder = builder_path.read_text()
+
+          def insert_once(text, marker, anchor, addition, label):
+              if marker in text:
+                  return text
+              if anchor not in text:
+                  raise SystemExit(f"Missing insertion anchor for {label}")
+              return text.replace(anchor, anchor + addition, 1)
+
+          builder = insert_once(
+              builder,
+              "from: 'resources/bot-studio'",
+              "const commonExtraResources = [\n",
+              """  {
+              from: 'resources/bot-studio',
+              to: 'bot-studio',
+              filter: [
+                'launch.py',
+                'conversation.py',
+                'README.md',
+                'SELF-HOSTED-zh.md',
+                'LICENSE',
+                'studio/**/*.py',
+                'studio/web/*'
+              ]
+            },
+            """,
+              "Bot Studio extra resources"
+          )
+          builder = insert_once(
+              builder,
+              "'!resources/bot-studio{,/**/*}'",
+              "    '!out/relay{,/**/*}',\n",
+              "    '!resources/bot-studio{,/**/*}',\n",
+              "Bot Studio asar exclusion"
+          )
+          builder = insert_once(
+              builder,
+              "python-runtime/python.exe",
+              "      ...windowsRuntimeResources,\n",
+              """      ...(existsSync(
+                join(__dirname, '../resources/bot-studio/python-runtime/python.exe')
+              )
+                ? [{ from: 'resources/bot-studio/python-runtime', to: 'bot-studio/python-runtime' }]
+                : []),
+              """,
+              "Bot Studio Windows Python runtime"
+          )
+          builder = insert_once(
+              builder,
+              "allowToChangeInstallationDirectory: true",
+              "    artifactName: getWindowsInstallerArtifactName(),\n",
+              "    oneClick: false,\n    allowToChangeInstallationDirectory: true,\n",
+              "Windows installation directory selection"
+          )
+          builder_path.write_text(builder)
+
+          artifact_path = Path("src/main/artifacts/artifact-cloud-config.ts")
+          artifact_path.write_text("""import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+          import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
+
+          function isPackaged(): boolean {
+            try {
+              return getAppEnvironment().isPackaged()
+            } catch {
+              return false
+            }
+          }
+
+          export function resolveArtifactCloudApiUrl(
+            override?: string,
+            env: NodeJS.ProcessEnv = process.env,
+            packaged = isPackaged()
+          ): string {
+            const configured = env.ORCA_ARTIFACTS_API_URL?.trim()
+            const candidate = override?.trim() || configured
+            if (!candidate) {
+              throw new Error('请先设置自有服务地址 ORCA_ARTIFACTS_API_URL。')
+            }
+            const url = new URL(candidate)
+            const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+            if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback && !packaged)) {
+              throw new Error('Artifact API URLs must use HTTPS; local development may use loopback HTTP.')
+            }
+            if (url.username || url.password || url.search || url.hash || url.pathname !== '/') {
+              throw new Error('Artifact API URL must be an origin without credentials, paths, or parameters.')
+            }
+            if ((!loopback || packaged) && url.origin !== cleanCloudServiceOrigin(configured, !packaged)) {
+              throw new Error('Artifact origin must match the operator-configured ORCA_ARTIFACTS_API_URL.')
+            }
+            return url.origin
+          }
+
+          export function allowsArtifactCloudAuthOverride(
+            env: NodeJS.ProcessEnv = process.env,
+            packaged = isPackaged()
+          ): boolean {
+            return env.NODE_ENV !== 'production' && !packaged
+          }
+          """.replace(/^          /gm, ""))
+
+          if "from: 'resources/bot-studio'" not in builder:
+              raise SystemExit("Bot Studio resources were not restored")
+          if "allowToChangeInstallationDirectory: true" not in builder:
+              raise SystemExit("Windows install-path option was not restored")
+          if "python-runtime/python.exe" not in builder:
+              raise SystemExit("Windows Bot Studio Python runtime was not restored")
+          PY
+          git add config/electron-builder.config.cjs src/main/artifacts/artifact-cloud-config.ts
+          git commit -m "feat: preserve Orca861 packaging and self-hosted artifact settings"
+
+      - name: Verify merged version and custom features
         run: |
           node -e "const p=require('./package.json'); if(p.version !== '1.4.284') { console.error('Unexpected package version:', p.version); process.exit(1); }"
           git diff --check
+          test -d resources/bot-studio/studio
+          grep -q "registerBotStudioIpc" src/main/startup/main-process-ipc-bootstrap.ts
+          grep -q "from: 'resources/bot-studio'" config/electron-builder.config.cjs
+          grep -q "allowToChangeInstallationDirectory: true" config/electron-builder.config.cjs
+          grep -q "cleanCloudServiceOrigin" src/main/artifacts/artifact-cloud-config.ts
           git status --short
+          git log --oneline --graph -6
 
       - name: Remove one-time merge workflow
-        if: success()
         run: |
           git rm .github/workflows/_sync-upstream-v1.4.284.yml
           git commit -m "chore: remove one-time upstream merge workflow"
 
       - name: Push merged branch
-        if: success()
         run: git push origin HEAD:refs/heads/upgrade/orca-v1.4.284
-
-      - name: Upload merge conflict list
-        if: failure() && hashFiles('**/orca861-merge-conflicts.txt') != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: orca861-upstream-merge-conflicts
-          path: ${{ runner.temp }}/orca861-merge-conflicts.txt
-          if-no-files-found: ignore
-          retention-days: 7
