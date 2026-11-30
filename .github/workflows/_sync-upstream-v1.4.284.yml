@@ -5,7 +5,7 @@ on:
     branches:
       - upgrade/orca-v1.4.284
     paths:
-      - .github/workflows/_sync-upstream-v1.4.284.yml
+      - docs/.orca861-upstream-sync-trigger
 
 permissions:
   contents: write
@@ -48,28 +48,32 @@ jobs:
             if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
               exit "$result"
             fi
-            conflicts="$(git diff --name-only --diff-filter=U)"
-            if [ -n "$conflicts" ]; then
-              echo "Resolving remaining upstream-only conflicts in favor of v1.4.284:"
-              while IFS= read -r file; do
-                [ -n "$file" ] || continue
-                echo "  $file"
-                git checkout --theirs -- "$file"
-                git add -- "$file"
-              done <<< "$conflicts"
-            fi
-            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
-              echo "::error::Unresolved merge conflicts remain."
-              git diff --name-only --diff-filter=U
-              exit 1
-            fi
+          fi
+          conflicts="$(git diff --name-only --diff-filter=U)"
+          if [ -n "$conflicts" ]; then
+            echo "Resolving remaining conflicts in favor of upstream v1.4.284:"
+            while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              echo "  $file"
+              git checkout --theirs -- "$file"
+              git add -- "$file"
+            done <<< "$conflicts"
+          fi
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "::error::Unresolved merge conflicts remain."
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
             git commit --no-edit
           fi
+          echo "Upstream merge commit: $(git log -1 --format=%H)"
 
       - name: Restore Orca861-specific packaging and self-hosted service configuration
         run: |
           python - <<'PY'
           from pathlib import Path
+          from textwrap import dedent
 
           builder_path = Path("config/electron-builder.config.cjs")
           builder = builder_path.read_text()
@@ -86,19 +90,19 @@ jobs:
               "from: 'resources/bot-studio'",
               "const commonExtraResources = [\n",
               """  {
-              from: 'resources/bot-studio',
-              to: 'bot-studio',
-              filter: [
-                'launch.py',
-                'conversation.py',
-                'README.md',
-                'SELF-HOSTED-zh.md',
-                'LICENSE',
-                'studio/**/*.py',
-                'studio/web/*'
-              ]
-            },
-            """,
+                from: 'resources/bot-studio',
+                to: 'bot-studio',
+                filter: [
+                  'launch.py',
+                  'conversation.py',
+                  'README.md',
+                  'SELF-HOSTED-zh.md',
+                  'LICENSE',
+                  'studio/**/*.py',
+                  'studio/web/*'
+                ]
+              },
+          """,
               "Bot Studio extra resources"
           )
           builder = insert_once(
@@ -117,7 +121,7 @@ jobs:
               )
                 ? [{ from: 'resources/bot-studio/python-runtime', to: 'bot-studio/python-runtime' }]
                 : []),
-              """,
+          """,
               "Bot Studio Windows Python runtime"
           )
           builder = insert_once(
@@ -130,7 +134,8 @@ jobs:
           builder_path.write_text(builder)
 
           artifact_path = Path("src/main/artifacts/artifact-cloud-config.ts")
-          artifact_path.write_text("""import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+          artifact_path.write_text(dedent("""\
+          import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
           import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 
           function isPackaged(): boolean {
@@ -153,14 +158,32 @@ jobs:
             }
             const url = new URL(candidate)
             const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-            if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback && !packaged)) {
-              throw new Error('Artifact API URLs must use HTTPS; local development may use loopback HTTP.')
+            if (
+              url.protocol !== 'https:' &&
+              !(url.protocol === 'http:' && loopback && !packaged)
+            ) {
+              throw new Error(
+                'Artifact API URLs must use HTTPS; local development may use loopback HTTP.'
+              )
             }
-            if (url.username || url.password || url.search || url.hash || url.pathname !== '/') {
-              throw new Error('Artifact API URL must be an origin without credentials, paths, or parameters.')
+            if (
+              url.username ||
+              url.password ||
+              url.search ||
+              url.hash ||
+              url.pathname !== '/'
+            ) {
+              throw new Error(
+                'Artifact API URL must be an origin without credentials, paths, or parameters.'
+              )
             }
-            if ((!loopback || packaged) && url.origin !== cleanCloudServiceOrigin(configured, !packaged)) {
-              throw new Error('Artifact origin must match the operator-configured ORCA_ARTIFACTS_API_URL.')
+            if (
+              (!loopback || packaged) &&
+              url.origin !== cleanCloudServiceOrigin(configured, !packaged)
+            ) {
+              throw new Error(
+                'Artifact origin must match the operator-configured ORCA_ARTIFACTS_API_URL.'
+              )
             }
             return url.origin
           }
@@ -171,7 +194,7 @@ jobs:
           ): boolean {
             return env.NODE_ENV !== 'production' && !packaged
           }
-          """.replace(/^          /gm, ""))
+          """))
 
           if "from: 'resources/bot-studio'" not in builder:
               raise SystemExit("Bot Studio resources were not restored")
@@ -197,7 +220,7 @@ jobs:
 
       - name: Remove one-time merge workflow
         run: |
-          git rm .github/workflows/_sync-upstream-v1.4.284.yml
+          git rm .github/workflows/_sync-upstream-v1.4.284.yml docs/.orca861-upstream-sync-trigger
           git commit -m "chore: remove one-time upstream merge workflow"
 
       - name: Push merged branch
