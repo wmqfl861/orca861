@@ -131,7 +131,7 @@ function serializeEmbeddedData(guides) {
   if (new Set(referenceKeys).size !== referenceKeys.length) {
     throw new Error(`Guide reference names collide: ${referenceKeys.join(', ')}`)
   }
-  return `${JSON.stringify(guides, null, 2)}\\n`
+  return `${JSON.stringify(guides, null, 2)}\n`
 }
 
 function serializeEmbeddedModule(guides) {
