@@ -1,8 +1,11 @@
 """Generate the per-user Orca861 NSIS installer from a staged desktop distribution."""
+import json
 import sys
 from pathlib import Path
 
 stage, output, script, icon = (Path(arg).resolve() for arg in sys.argv[1:])
+repo_root = Path(__file__).resolve().parents[4]
+package_version = json.loads((repo_root / 'package.json').read_text(encoding='utf-8'))['version']
 if not (stage / 'Orca.exe').is_file() or not (stage / 'resources/app.asar').is_file():
     raise SystemExit('Missing full Windows desktop payload.')
 
@@ -12,13 +15,14 @@ def escape(value):
 
 
 registry_key = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\Orca861DesktopV1'
+stage_glob = escape(str(stage / '*.*'))
 lines = [
-    'Target amd64-unicode', 'Unicode true', 'Name "Orca861"', 'RequestExecutionLevel user',
+    # The Chocolatey NSIS distribution ships the standard x86 Unicode stub. The payload remains a 64-bit app; .onInit rejects non-x64 Windows.
+    'Target x86-unicode', 'Unicode true', 'Name "Orca861"', 'RequestExecutionLevel user',
     'SetCompressor zlib', 'ShowInstDetails show', 'ShowUninstDetails show',
     r'InstallDir "$LOCALAPPDATA\Programs\Orca861"',
-    f'InstallDirRegKey HKCU "{registry_key}" "InstallLocation"',
     f'OutFile "{escape(output)}"', f'Icon "{escape(icon)}"',
-    '!include MUI2.nsh', '!include x64.nsh',
+    '!include MUI2.nsh', '!include x64.nsh', '!include StrFunc.nsh', '${StrStr}',
     '!insertmacro MUI_PAGE_WELCOME',
     '!insertmacro MUI_PAGE_DIRECTORY',
     '!insertmacro MUI_PAGE_INSTFILES', '!insertmacro MUI_PAGE_FINISH',
@@ -32,8 +36,19 @@ lines = [
     'Function .onInit',
     '  ${IfNot} ${RunningX64}', '    MessageBox MB_ICONSTOP "Orca861 requires 64-bit Windows."',
     '    Abort', '  ${EndIf}',
+    '  SetRegView 64',
     '  SetShellVarContext current',
     f'  ReadRegStr $PreviousDir HKCU "{registry_key}" "InstallLocation"',
+    "  System::Call 'kernel32::GetCommandLine() t.r0'",
+    '  ${StrStr} $1 $0 "/D="',
+    '  StrCmp $1 "" 0 init_done',
+    '  StrCmp $PreviousDir "" init_done',
+    '  StrCpy $INSTDIR $PreviousDir',
+    'init_done:',
+    'FunctionEnd',
+    'Function un.onInit',
+    '  SetRegView 64',
+    '  SetShellVarContext current',
     'FunctionEnd',
 ]
 
@@ -80,7 +95,7 @@ lines += [
     '  StrCpy $PreviousDir ""',
     'copy_app:',
     '  SetOutPath "$INSTDIR"', '  SetOverwrite on',
-    f'  File /r "{escape(stage.as_posix())}/*"',
+    f'  File /r "{stage_glob}"',
     r'  WriteUninstaller "$INSTDIR\Uninstall.exe"',
     '  StrCmp $PreviousDir "" register_app',
     '  Call RemovePrevious',
@@ -90,15 +105,17 @@ lines += [
     '  SetOutPath "$INSTDIR"',
 ]
 for key, value in {
-    'DisplayName': 'Orca861 Desktop', 'DisplayVersion': '1.4.214-orca861.3',
+    'DisplayName': 'Orca861 Desktop', 'DisplayVersion': package_version,
     'InstallLocation': '$INSTDIR', 'DisplayIcon': r'$INSTDIR\Orca.exe',
     'UninstallString': r'$\"$INSTDIR\Uninstall.exe$\"', 'Publisher': 'Orca861'
 }.items():
     lines.append(f'  WriteRegStr HKCU "{registry_key}" "{key}" "{value}"')
 lines += [
+    '  SetOutPath "$INSTDIR"',
     r'  CreateShortCut "$SMPROGRAMS\Orca861.lnk" "$INSTDIR\Orca.exe" "" "$INSTDIR\Orca.exe" 0',
     'desktop_shortcut:',
     '  ClearErrors',
+    '  SetOutPath "$INSTDIR"',
     r'  CreateShortCut "$DESKTOP\Orca861.lnk" "$INSTDIR\Orca.exe" "" "$INSTDIR\Orca.exe" 0',
     '  IfErrors 0 install_done',
     '  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(ShortcutFailed)" /SD IDCANCEL IDRETRY desktop_shortcut',

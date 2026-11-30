@@ -15,8 +15,8 @@ import {
   formatAskAnswer,
   hasAskAnswer,
   type AskAnswerSelection
-} from '../../../../../../../shared/native-chat/input/native-chat-ask-answer'
-import type { AskPrompt } from '../../../../../../../shared/native-chat/input/native-chat-ask-types'
+} from '../../../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
+import type { AskPrompt } from '../../../../../../../shared/native-chat/input/questions/native-chat-ask-types'
 import {
   sendNativeChatAskAnswer,
   sendNativeChatMessage,
@@ -37,8 +37,8 @@ export type NativeChatInteractiveSend = {
   ) => { settleAfterMs: number }
   /** Send a raw control string (e.g. an approval option number or ESC) as-is. */
   sendRaw: (raw: string) => void
-  /** `sendRaw` that resolves to whether the write was acknowledged; unknown delivery is false. */
-  sendRawVerified: (raw: string) => Promise<boolean>
+  /** `sendRaw` that resolves to whether the write was acknowledged; unknown delivery is false. A startup-dialog choice names its card so the host can refuse a stale one. */
+  sendRawVerified: (raw: string, requireStartupDialog?: string) => Promise<boolean>
   /** Stop delayed writes without interrupting the agent. */
   cancelPending: () => void
   /** Reject the question without interrupting the session; resolve true only for acknowledged Escape. */
@@ -72,10 +72,11 @@ export function useNativeChatInteractiveSend(
   )
 
   const sendRawVerified = useCallback(
-    (raw: string): Promise<boolean> =>
+    (raw: string, requireStartupDialog?: string): Promise<boolean> =>
       targetPtyId
         ? sendRuntimePtyInputVerified(targetPtyId, raw, 'driving', {
-            requireWriteSettlement: true
+            requireWriteSettlement: true,
+            ...(requireStartupDialog !== undefined ? { requireStartupDialog } : {})
           }).catch(() => false)
         : Promise.resolve(false),
     [targetPtyId]
@@ -101,7 +102,7 @@ export function useNativeChatInteractiveSend(
       const buildsCodexAnswer = resolveNativeChatTranscriptAgent(agent) === 'codex'
       // Capture the question baseline before paced/remote delivery so late settlement cannot clear a replacement question’s wait.
       const questionStatusBaseline = stepsAnswer
-        ? useAppStore.getState().agentStatusByPaneKey[paneKey]
+        ? useAppStore.getState().agentStatusByPaneKey.get(paneKey)
         : undefined
       let settledHandle: NativeChatSendHandle | null = null
       const onSettled = (delivered: boolean): void => {
@@ -159,14 +160,14 @@ export function useNativeChatInteractiveSend(
       return
     }
     // Why: this Escape bypasses xterm.onData; infer like an acknowledged typed Escape, from the status before it.
-    const statusBeforeEscape = useAppStore.getState().agentStatusByPaneKey[paneKey] ?? null
+    const statusBeforeEscape = useAppStore.getState().agentStatusByPaneKey.get(paneKey) ?? null
     void sendRawVerified(ESC).then((accepted) => {
       if (!accepted) {
         return
       }
       void createAgentInterruptInference({
         paneKey,
-        getStatusEntry: () => useAppStore.getState().agentStatusByPaneKey[paneKey],
+        getStatusEntry: () => useAppStore.getState().agentStatusByPaneKey.get(paneKey),
         inferInterrupt: (request) =>
           window.api.agentStatus.inferInterrupt(request).catch((err) => {
             console.warn('[agent-interrupt] native-chat inference failed:', err)

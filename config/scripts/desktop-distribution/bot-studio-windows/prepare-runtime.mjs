@@ -33,20 +33,10 @@ try {
   await writeFile(zip, bytes)
   await mkdir(staged)
   if (process.platform === 'win32') {
-    // Paths are data, never interpolated into PowerShell program text.
-    execFileSync(
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        '$ErrorActionPreference="Stop"; Expand-Archive -LiteralPath $env:STUDIO_EMBED_ZIP -DestinationPath $env:STUDIO_EMBED_OUT'
-      ],
-      {
-        env: { ...process.env, STUDIO_EMBED_ZIP: zip, STUDIO_EMBED_OUT: staged },
-        windowsHide: true
-      }
-    )
+    // Windows PowerShell 5.1 Expand-Archive can fail resolving ZipFile overloads
+    // on hosted runners. Windows 10+ ships bsdtar, which reads ZIP archives and
+    // keeps paths as argv data rather than embedding them in shell source.
+    execFileSync('tar.exe', ['-xf', zip, '-C', staged], { windowsHide: true })
   } else {
     execFileSync('unzip', ['-q', zip, '-d', staged])
   }

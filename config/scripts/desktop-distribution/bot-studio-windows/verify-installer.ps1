@@ -18,6 +18,11 @@ function Run-Installer([string]$File, [string]$Arguments) {
     if ($process.ExitCode -ne 0) { throw "$File exited with $($process.ExitCode)" }
 }
 
+function Normalize-Path([string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return '' }
+    return [IO.Path]::GetFullPath($Value).TrimEnd([char]'\')
+}
+
 function Check-Installation([string]$Directory) {
     $exe = Join-Path $Directory 'Orca.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing $exe" }
@@ -27,8 +32,13 @@ function Check-Installation([string]$Directory) {
     foreach ($path in @($desktopLink, $menuLink)) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing $path" }
         $link = $shell.CreateShortcut($path)
-        $iconPattern = '^"?' + [regex]::Escape($exe) + '"?,\s*0$'
-        if ($link.TargetPath -ne $exe -or $link.WorkingDirectory -ne $Directory -or
+        $actualTarget = Normalize-Path $link.TargetPath
+        $expectedTarget = Normalize-Path $exe
+        $actualWorking = Normalize-Path $link.WorkingDirectory
+        $expectedWorking = Normalize-Path $Directory
+        $iconPattern = '^"?' + [regex]::Escape($expectedTarget) + '"?,\s*0$'
+        Write-Host "Shortcut $path target='$actualTarget' working='$actualWorking' icon='$($link.IconLocation)'"
+        if ($actualTarget -ine $expectedTarget -or $actualWorking -ine $expectedWorking -or
             $link.IconLocation -notmatch $iconPattern) {
             throw "Incorrect target, working directory, or icon in $path"
         }

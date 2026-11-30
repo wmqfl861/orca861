@@ -1,4 +1,8 @@
-import type { SkillCloudOperation, SkillCloudOptions } from '../../../shared/skill-cloud-contract'
+import { app } from 'electron'
+import type {
+  SkillCloudOperation,
+  SkillCloudOptions
+} from '../../../shared/skills/sharing/skill-cloud-contract'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import { runWithFreshOrcaCloudSession } from '../../orca-profiles/cloud-session/profile-cloud-session-refresh'
@@ -33,7 +37,7 @@ export async function runSkillCloudOperation<T>(input: {
   }
   const override = input.options.authToken?.trim() || process.env.ORCA_CLOUD_AUTH_TOKEN?.trim()
   if (override) {
-    if (!allowsArtifactCloudAuthOverride()) {
+    if (!allowsArtifactCloudAuthOverride(process.env, app.isPackaged)) {
       throw new Error('Skill authentication overrides are available only in development builds.')
     }
     const value = await input.operation(override, apiUrl)
