@@ -1,15 +1,16 @@
 import { expect, it, vi } from 'vitest'
+import type { AppState } from '@/store/types'
 import { returnToTerminalView, type RailNavigationStore } from './app-rail-navigation'
 
 it.each(['bots', 'bot-workflows'] as const)(
   'returns from the %s Bot Studio view without invoking a legacy page close action',
   (view) => {
-    let activeView: string = view
+    let activeView: AppState['activeView'] = view
     const closeLegacyPage = vi.fn()
-    const setActiveView = vi.fn((next: string) => {
+    const setActiveView = vi.fn((next: AppState['activeView']) => {
       activeView = next
     })
-    const store = {
+    const store: RailNavigationStore = {
       getState: () => ({
         activeView,
         setActiveView,
@@ -24,8 +25,9 @@ it.each(['bots', 'bot-workflows'] as const)(
         closeSpacePage: closeLegacyPage,
         closeMobilePage: closeLegacyPage,
         closePluginsPage: closeLegacyPage
-      })
-    } as unknown as RailNavigationStore
+      }),
+      setState: () => {}
+    }
 
     returnToTerminalView(store)
 
