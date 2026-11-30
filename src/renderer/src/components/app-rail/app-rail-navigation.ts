@@ -18,10 +18,24 @@ type PageCloseActions = Pick<
   | 'closePluginsPage'
 >
 
-/** The store API the rail navigates through (the real `useAppStore`, or a fake in tests). */
+/** The store API needed to return from a page to the terminal view. */
 export type RailNavigationStore = {
-  getState: () => AppState
+  getState: () => Pick<AppState, 'activeView' | 'worktreeNavHistory' | 'worktreeNavHistoryIndex'> &
+    Pick<UISlice, 'setActiveView'> &
+    PageCloseActions
   setState: (partial: Pick<AppState, 'worktreeNavHistoryIndex'>) => void
+}
+
+/** The additional sidebar state used by list-rail actions. */
+type RailListNavigationStore = {
+  getState: () => RailNavigationStore['getState'] extends () => infer State
+    ? State &
+        Pick<
+          AppState,
+          'sidebarBody' | 'sidebarOpen' | 'toggleSidebar' | 'setSidebarBody' | 'setSidebarOpen'
+        >
+    : never
+  setState: RailNavigationStore['setState']
 }
 
 const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal' | 'bots' | 'bot-workflows'>, keyof PageCloseActions> = {
@@ -108,7 +122,7 @@ export function isListRailItemActive(
  * Re-clicking an active list item (Workspaces or Activity) toggles the list; from anywhere else it returns to the
  * list showing that body and never collapses it.
  */
-export function activateListRailItem(store: RailNavigationStore, item: ListRailItemId): void {
+export function activateListRailItem(store: RailListNavigationStore, item: ListRailItemId): void {
   const { getState } = store
   if (isListRailItemActive(getState(), item)) {
     getState().toggleSidebar()
@@ -122,7 +136,7 @@ export function activateListRailItem(store: RailNavigationStore, item: ListRailI
 }
 
 /** Re-clicking an active Workspaces toggles the list; from anywhere else it returns to the list and never collapses it. */
-export function activateWorkspacesRailItem(store: RailNavigationStore): void {
+export function activateWorkspacesRailItem(store: RailListNavigationStore): void {
   activateListRailItem(store, 'workspaces')
 }
 
@@ -132,7 +146,7 @@ export function activateWorkspacesRailItem(store: RailNavigationStore): void {
  * caller does what it always did. The store writes land before `action`, so a board or drawer it opens commits with
  * the list already showing and never sees the collapsed list close it.
  */
-export function showWorkspaceListThen(store: RailNavigationStore, action?: () => void): boolean {
+export function showWorkspaceListThen(store: RailListNavigationStore, action?: () => void): boolean {
   if (!selectRailPageHidesWorkspaceList(store.getState())) {
     return false
   }
