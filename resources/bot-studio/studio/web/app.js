@@ -94,8 +94,8 @@
       )
     }
     if (!response.ok || parsed.error) {
-      throw Error(
-        typeof parsed.error === 'string' ? parsed.error : '请求失败（HTTP ' + response.status + '）'
+      throw new Error(
+        typeof parsed.error === 'string' ? parsed.error : `请求失败（HTTP ${response.status}）`
       )
     }
     return parsed
@@ -146,8 +146,8 @@
     const examples = [['顺序', b ? `先让 ${a} 编写方案，再让 ${b} 审核` : `让 ${a} 编写方案`]]
     if (b) {
       examples.push(
-        ['讨论', a + ' 和 ' + b + ' 讨论 2 轮'],
-        ['返工循环', '让 ' + a + ' 和 ' + b + ' 循环修改，最多 3 轮，直到审核通过']
+        ['讨论', `${a} 和 ${b} 讨论 2 轮`],
+        ['返工循环', `让 ${a} 和 ${b} 循环修改，最多 3 轮，直到审核通过`]
       )
     }
     for (const [kind, text] of examples) {
@@ -212,7 +212,7 @@
           dom(
             'div',
             'stage-detail',
-            '此流程最多 ' + flow.max_calls + ' 次 Bot 调用。点击节点可与对应 Bot 私聊。'
+            `此流程最多 ${flow.max_calls} 次 Bot 调用。点击节点可与对应 Bot 私聊。`
           )
         )
       }
@@ -220,7 +220,7 @@
         const text = (s.instruction || '') + (s.stop_token ? ` · 结束信号：${s.stop_token}` : '')
         if (text) {
           $('stage-list').append(
-            dom('div', 'stage-detail', String(i + 1).padStart(2, '0') + ' · ' + text)
+            dom('div', 'stage-detail', `${String(i + 1).padStart(2, '0')} · ${text}`)
           )
         }
       })
@@ -297,7 +297,7 @@
           { x: left, y: 24 + ri * stepY, class: 'stage-heading' },
           `${String(ri + 1).padStart(2, '0')}  ${
             phase
-          }${rounds > 1 ? ' · ' + (stage.kind === 'loop' ? '最多 ' : '') + rounds + ' 轮' : ''}`
+          }${rounds > 1 ? ` · ${stage.kind === 'loop' ? '最多 ' : ''}${rounds} 轮` : ''}`
         )
       )
       rows
