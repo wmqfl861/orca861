@@ -327,23 +327,3 @@ export async function executeManifest(
   }
   return hashes
 }
-
-// cpSync with a filter walks folders with opendirSync, which can crash on Windows when an open
-// fails (#50997). Same filter, dereferenced links and overwrite; #51222 replaces this walk.
-function copyFilteredTreeSync(
-  source: string,
-  destination: string,
-  filter: (sourcePath: string) => boolean
-): void {
-  if (!filter(source)) {
-    return
-  }
-  if (!statSync(source).isDirectory()) {
-    copyFileSync(source, destination)
-    return
-  }
-  mkdirSync(destination, { recursive: true })
-  for (const name of readdirSync(source)) {
-    copyFilteredTreeSync(join(source, name), join(destination, name), filter)
-  }
-}
