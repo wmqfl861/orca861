@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { botRequest, errorText } from './bot-profiles'
+import { botRequest, errorText, runBotStudioAction } from './bot-profiles'
 
 const kinds = { instruction: 'Agent 指令', skill: 'Skill', mcp: 'MCP', plugin: '插件' } as const
 type ResourceKind = keyof typeof kinds
@@ -53,39 +53,43 @@ export function BotResources({ botId }: { botId: string }) {
       setError('同类型下已有这个名称。请在资源列表中打开它进行编辑。')
       return
     }
-    setBusy(true)
-    setError('')
-    try {
-      const { resource } = await botRequest<{ resource: Resource }>(path, draft)
-      setResources((items) => [
-        ...(items ?? []).filter((r) => r.kind !== resource.kind || r.name !== resource.name),
-        resource
-      ])
-      setDraft(null)
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
-    }
+    await runBotStudioAction(
+      () => {
+        setBusy(true)
+        setError('')
+      },
+      async () => {
+        const { resource } = await botRequest<{ resource: Resource }>(path, draft)
+        setResources((items) => [
+          ...(items ?? []).filter((r) => r.kind !== resource.kind || r.name !== resource.name),
+          resource
+        ])
+        setDraft(null)
+      },
+      (error) => setError(errorText(error)),
+      () => setBusy(false)
+    )
   }
 
   async function remove() {
     if (!draft || busy) {
       return
     }
-    setBusy(true)
-    setError('')
-    try {
-      await botRequest(`${path}/remove`, { kind: draft.kind, name: draft.name })
-      setResources((items) =>
-        (items ?? []).filter((r) => r.kind !== draft.kind || r.name !== draft.name)
-      )
-      setDraft(null)
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
-    }
+    await runBotStudioAction(
+      () => {
+        setBusy(true)
+        setError('')
+      },
+      async () => {
+        await botRequest(`${path}/remove`, { kind: draft.kind, name: draft.name })
+        setResources((items) =>
+          (items ?? []).filter((r) => r.kind !== draft.kind || r.name !== draft.name)
+        )
+        setDraft(null)
+      },
+      (error) => setError(errorText(error)),
+      () => setBusy(false)
+    )
   }
 
   return (
