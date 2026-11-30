@@ -54,18 +54,11 @@ export function useWorkerDockGroupedOrder(identities: readonly WorkerDockIdentit
     const merged = [...kept, ...sorted.filter((row) => !keptIds.has(row.id))]
     return [...merged.filter((row) => !isCommand(row)), ...merged.filter(isCommand)]
   }, [held, sorted, current, isCommand])
-  if (
-    held &&
-    (held.length !== items.length || held.some((row, index) => row.id !== items[index].id))
-  ) {
-    setHeld(items)
-  }
   const workers = items.filter((row) => !isCommand(row)).length
   return {
     sorted,
     items,
     /** An order is being held. */
-    holding: held !== null,
     setHeld,
     isCommand,
     counts: { workers, commands: items.length - workers }
